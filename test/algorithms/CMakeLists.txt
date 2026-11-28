@@ -192,3 +192,15 @@ target_link_libraries(ParallelSchedulingSolver_tree_search_iterative_refinement_
 gtest_discover_tests(ParallelSchedulingSolver_tree_search_iterative_refinement_test
     WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
     PROPERTIES TIMEOUT 3600)
+
+add_executable(ParallelSchedulingSolver_branch_and_bound_list_scheduling_test)
+target_sources(ParallelSchedulingSolver_branch_and_bound_list_scheduling_test PRIVATE
+    branch_and_bound_list_scheduling_test.cpp)
+target_link_libraries(ParallelSchedulingSolver_branch_and_bound_list_scheduling_test
+    ParallelSchedulingSolver_tests
+    ParallelSchedulingSolver_branch_and_bound_list_scheduling
+    ParallelSchedulingSolver_brute_force
+    GTest::gtest_main)
+gtest_discover_tests(ParallelSchedulingSolver_branch_and_bound_list_scheduling_test
+    WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
+    PROPERTIES TIMEOUT 3600)

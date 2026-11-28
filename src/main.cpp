@@ -14,6 +14,7 @@
 #include "parallelschedulingsolver/algorithms/dynamic_programming_time_indexed.hpp"
 #include "parallelschedulingsolver/algorithms/lagrangian_relaxation.hpp"
 #include "parallelschedulingsolver/algorithms/column_generation.hpp"
+#include "parallelschedulingsolver/algorithms/branch_and_bound_list_scheduling.hpp"
 #include "parallelschedulingsolver/algorithms/relaxation_refinement.hpp"
 #include "parallelschedulingsolver/algorithms/tree_search_iterative_refinement.hpp"
 
@@ -172,6 +173,13 @@ Output run(
         if (vm.count("maximum-number-of-iterations"))
             parameters.maximum_number_of_iterations = vm["maximum-number-of-iterations"].as<Counter>();
         return column_generation(instance, parameters);
+
+    } else if (algorithm == "branch-and-bound-list-scheduling") {
+        BranchAndBoundListSchedulingParameters parameters;
+        read_args(parameters, vm);
+        if (vm.count("initial-local-search-restarts"))
+            parameters.initial_local_search_number_of_restarts = vm["initial-local-search-restarts"].as<Counter>();
+        return branch_and_bound_list_scheduling(instance, parameters);
 
     } else if (algorithm == "relaxation-refinement") {
         RelaxationRefinementParameters parameters;

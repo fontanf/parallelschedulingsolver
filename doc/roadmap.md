@@ -62,6 +62,10 @@ $1 \mid r_j \mid \sum w_j C_j$, $1 \mid r_j \mid \sum w_j T_j$, $1 \mid\mid \sum
 
 ## Identical parallel machines
 
+$P \mid\mid \sum T_j$
+* **Done** (`--algorithm branch-and-bound-list-scheduling`, see [`branch_and_bound_list_scheduling.md`](branch_and_bound_list_scheduling.md)): S. Tanaka and M. Araki (2008). A branch-and-bound algorithm with Lagrangian relaxation to minimize total tardiness on identical parallel machines. *International Journal of Production Economics*, 113(1), 446–458. [doi:10.1016/j.ijpe.2007.10.006](https://doi.org/10.1016/j.ijpe.2007.10.006)
+  * Depth-first branch-and-bound on the priority lists, with the dominance conditions of Emmons (1969) and a Lagrangian relaxation of the time-indexed capacity constraints.
+
 $P \mid\mid \sum w_j C_j$
 * **Suggested**: A. Kramer, M. Dell'Amico and M. Iori (2019). Enhanced arc-flow formulations to minimize weighted completion time on identical parallel machines. *European Journal of Operational Research*, 275(1), 67–79. [doi:10.1016/j.ejor.2018.11.039](https://doi.org/10.1016/j.ejor.2018.11.039)
   * Arc-flow MILP with time-indexed arcs, which also relies on reducing the set of start times.

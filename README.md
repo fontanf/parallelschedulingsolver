@@ -103,6 +103,7 @@ $1 \mid r_j \mid \sum w_j C_j$
 #### Objective total tardiness
 
 $1 \mid \mid \sum T_j$
+* [Branch-and-bound on the priority lists](doc/branch_and_bound_list_scheduling.md) `--algorithm branch-and-bound-list-scheduling` (exact)
 * [Greedy EDD](doc/greedy_earliest_due_date.md) `--algorithm greedy-earliest-due-date` (optimal if at most one job is tardy or if due dates are agreeable)
 * [Greedy WSPT](doc/greedy_shortest_processing_time.md) `--algorithm greedy-shortest-processing-time` (optimal if all jobs are tardy)
 * [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
@@ -211,6 +212,13 @@ $P_m \mid r_j \mid \sum w_j C_j$
 * [Local search](doc/local_search.md) `--algorithm local-search`
 
 #### Objective total tardiness
+
+$P_m \mid \mid \sum T_j$
+* [Branch-and-bound on the priority lists](doc/branch_and_bound_list_scheduling.md) `--algorithm branch-and-bound-list-scheduling` (exact)
+* [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
+* [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
+* [Lagrangian relaxation](doc/lagrangian_dual.md) `--algorithm lagrangian-relaxation` and [column generation](doc/lagrangian_dual.md) `--algorithm column-generation` (lower bounds)
+* [Local search](doc/local_search.md) `--algorithm local-search`
 
 $P_m \mid \mid \sum w_j T_j$
 * [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)

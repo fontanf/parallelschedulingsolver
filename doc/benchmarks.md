@@ -5,6 +5,7 @@ The benchmark instances of the repository, with their origin, the problems they 
 | Benchmark | Problem | Instances | Jobs | Machines | Reference values | CSV file |
 | --- | --- | --- | --- | --- | --- | --- |
 | `identical_tt_tanaka2008` | $P \mid\mid \sum T_j$ | 2,250 | 20, 25 | 2 to 10 | optimal (all) | `data/data_identical_tt.csv` |
+| `identical_twt_pessoa2010` | $P \mid\mid \sum w_j T_j$ | 150 | 40, 50, 100 | 2, 4 | optimal (135), best known (15) | `data/data_identical_twt.csv` |
 | `single_twt_setup_times_cicirello2003` | $1 \mid s_{ij} \mid \sum w_j T_j$ | 120 | 60 | 1 | optimal (all) | `data/data_single_twt_setup_times.csv` |
 | `unrelated_makespan_setup_times_vallada2011` | $R \mid s_{ijk} \mid C_{\max}$ | 1,640 | 6 to 250 | 2 to 30 | optimal (640 small), best known (1,000 large) | `data/data_unrelated_makespan_setup_times.csv` |
 
@@ -38,6 +39,17 @@ The test instances, generated for the unit tests, are described in [tests.md](te
 * Reference values: the optimal values of Tanaka and Araki (2008), with the running times of their algorithm (column `tanaka2008 / Time`).
 * Time limit of the CSV file: 10 s (a choice of the repository, not of the paper).
 * Results in the repository: [local search](local_search.md).
+
+## Pessoa et al. (2010): $P \mid\mid \sum w_j T_j$
+
+* Archive `pessoa2010`, format `json`, `data/data_identical_twt.csv`.
+* Origin: the instances of the branch-cut-and-price algorithms of Pessoa et al. (2010) and Oliveira and Pessoa (2020), derived from the instances of $1 \mid\mid \sum w_j T_j$ of the OR-Library (Potts and Van Wassenhove, 1985; files `wt40.txt`, `wt50.txt` and `wt100.txt` of https://people.brunel.ac.uk/~mastjjb/jeb/orlib/wtinfo.html, copied in `data/pessoa2010/orlib/`).
+* Designed for: total weighted tardiness on identical parallel machines, without release dates nor setup times.
+* Size: $n \in \{40, 50, 100\}$ jobs, $m \in \{2, 4\}$ machines, 25 instances for each $(n, m)$, 150 in total. Path: `pessoa2010/n=<n>/m=<m>/wt<n>-<m>m-<k>.json`, $k \in \{1, 6, \dots, 121\}$.
+* Generation (`scripts/generate_pessoa2010.py`): the first instance of each group of five OR-Library instances (numbers 1, 6, ..., 121; the 25 groups are the 25 combinations of the due date parameters), with the due dates divided by $m$ and rounded down. In the OR-Library instances, the processing times are uniform in $[1, 100]$, the weights in $[1, 10]$, and the due dates are generated as for the instances of Tanaka and Araki (2008), with the total processing time $P = \sum_j p_j$ (Potts and Van Wassenhove, 1985).
+* Reference values: Tables 1 to 6 of Pessoa et al. (2010): the optimal values (when unknown, 15 instances with 100 jobs, the best known value and, as bound, their root bound); the value of their initial heuristic (`pessoa2010 / Upper bound`), the bound of their first column generation (`pessoa2010 / First LP bound`) and their root bound with the extended capacity cuts (`pessoa2010 / Root bound`). The first LP bounds of `wt40-4m-96` (54158, above the optimal value 36266) and of `wt100-4m-26` (143, above the optimal value 141) are probably typos of the paper. Oliveira and Pessoa (2020) solve 146 of the 150 instances, but their values (online supplement) are not in the CSV file.
+* Time limit of the CSV file: 600 s (a choice of the repository).
+* No result in the repository yet.
 
 ## Cicirello (2003): $1 \mid s_{ij} \mid \sum w_j T_j$
 
@@ -74,6 +86,8 @@ The test instances, generated for the unit tests, are described in [tests.md](te
 
 * S. Tanaka and M. Araki (2008). A branch and bound algorithm with Lagrangian relaxation to minimize total tardiness on identical parallel machines. *International Journal of Production Economics*, 113(1), 446–458. [doi:10.1016/j.ijpe.2007.10.006](https://doi.org/10.1016/j.ijpe.2007.10.006)
 * C. N. Potts and L. N. Van Wassenhove (1985). A branch and bound algorithm for the total weighted tardiness problem. *Operations Research*, 33(2), 363–377. [doi:10.1287/opre.33.2.363](https://doi.org/10.1287/opre.33.2.363)
+* A. Pessoa, E. Uchoa, M. Poggi de Aragão and R. Rodrigues (2010). Exact algorithm over an arc-time-indexed formulation for parallel machine scheduling problems. *Mathematical Programming Computation*, 2, 259–290. [doi:10.1007/s12532-010-0019-z](https://doi.org/10.1007/s12532-010-0019-z)
+* D. Oliveira and A. Pessoa (2020). An improved branch-cut-and-price algorithm for parallel machine scheduling problems. *INFORMS Journal on Computing*, 32(1), 90–100. [doi:10.1287/ijoc.2018.0854](https://doi.org/10.1287/ijoc.2018.0854)
 * V. A. Cicirello (2003). Weighted tardiness scheduling with sequence-dependent setups: a benchmark library. Technical report, Intelligent Coordination and Logistics Laboratory, Robotics Institute, Carnegie Mellon University.
 * Y. H. Lee, K. Bhaskaran and M. Pinedo (1997). A heuristic to minimize the total weighted tardiness with sequence-dependent setups. *IIE Transactions*, 29(1), 45–52. [doi:10.1080/07408179708966311](https://doi.org/10.1080/07408179708966311)
 * S. Tanaka and M. Araki (2013). An exact algorithm for the single-machine total weighted tardiness problem with sequence-dependent setup times. *Computers & Operations Research*, 40(1), 344–352. [doi:10.1016/j.cor.2012.07.004](https://doi.org/10.1016/j.cor.2012.07.004)

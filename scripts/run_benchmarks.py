@@ -24,6 +24,10 @@ BENCHMARKS = {
         "csv": "data_identical_tt.csv",
         "dataset": "tanaka2008",
     },
+    "identical_twt_pessoa2010": {
+        "csv": "data_identical_twt.csv",
+        "dataset": "pessoa2010",
+    },
     "single_twt_setup_times_cicirello2003": {
         "csv": "data_single_twt_setup_times.csv",
         "dataset": "cicirello2003",

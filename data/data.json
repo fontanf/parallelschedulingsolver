@@ -31,6 +31,14 @@
             "directories": [
                 "vallada2011"
             ]
+        },
+        {
+            "name": "pessoa2010",
+            "url": "https://github.com/fontanf/parallelschedulingsolver/releases/download/data-pessoa2010-v1/pessoa2010.tar.xz",
+            "sha256": "7840ecf2de799fb248f1bffdccf42a0e5ebe9d5536186858e1a7a8da7ffe00ed",
+            "directories": [
+                "pessoa2010"
+            ]
         }
     ]
 }

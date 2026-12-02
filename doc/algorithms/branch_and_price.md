@@ -6,7 +6,10 @@ Exact algorithm for parallel machines: the master problem of the [column generat
 
 ## Supported problems
 
-Single machine, identical or unrelated parallel machines; total (weighted) tardiness or total (weighted) completion time; without release dates; **without setup times** (see [Setup times](#setup-times)); with or without rejection costs.
+* $R_m \mid \mathit{rej} \mid \sum w_j C_j$
+* $R_m \mid \mathit{rej} \mid \sum w_j T_j$
+
+$\mathit{rej}$: rejection costs (a job may be rejected, its rejection cost being added to the objective). Without setup times (see [Setup times](#setup-times)) nor release dates.
 
 ## Model
 

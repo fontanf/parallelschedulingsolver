@@ -2,7 +2,7 @@
 
 `--algorithm assignment-total-flow-time`
 
-Source: [`src/algorithms/assignment_total_flow_time.cpp`](../src/algorithms/assignment_total_flow_time.cpp)
+Source: [`src/algorithms/assignment_total_flow_time.cpp`](../../src/algorithms/assignment_total_flow_time.cpp)
 
 ## Algorithm
 
@@ -18,7 +18,13 @@ Complexity: $O(n^3 m)$ (Hungarian algorithm on an $n \times nm$ matrix).
 
 ## Supported problems
 
-Any instance: one or several machines (identical, uniform or unrelated). Weights and release dates are ignored when building the assignment. Jobs still start no earlier than their release date, so the solution is feasible, but it is not optimal for them.
+* $R_m \mid r_j \mid C_{\max}$
+* $R_m \mid r_j \mid L_{\max}$
+* $R_m \mid r_j \mid \sum w_j C_j$
+* $R_m \mid r_j \mid \sum w_j T_j$
+* $R_m \mid r_j \mid \sum w_j U_j$
+
+The solution is always feasible. Weights and release dates are ignored when building the assignment: jobs still start no earlier than their release date, but the solution is not optimal for them.
 
 ## Optimality
 

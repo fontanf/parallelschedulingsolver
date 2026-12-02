@@ -2,7 +2,7 @@
 
 `--algorithm greedy-earliest-due-date`
 
-Source: [`src/algorithms/greedy_earliest_due_date.cpp`](../src/algorithms/greedy_earliest_due_date.cpp)
+Source: [`src/algorithms/greedy_earliest_due_date.cpp`](../../src/algorithms/greedy_earliest_due_date.cpp)
 
 ## Algorithm
 
@@ -15,7 +15,13 @@ Complexity: $O(n \log n + n m)$.
 
 ## Supported problems
 
-Any instance: one or several machines (identical, uniform or unrelated), release dates, due dates and weights. The solution is always feasible. The algorithm targets due-date objectives and ignores weights.
+* $R_m \mid r_j \mid C_{\max}$
+* $R_m \mid r_j \mid L_{\max}$
+* $R_m \mid r_j \mid \sum w_j C_j$
+* $R_m \mid r_j \mid \sum w_j T_j$
+* $R_m \mid r_j \mid \sum w_j U_j$
+
+The solution is always feasible. The algorithm targets due-date objectives and ignores weights.
 
 ## Optimality
 

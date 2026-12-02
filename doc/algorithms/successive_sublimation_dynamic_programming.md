@@ -6,9 +6,8 @@ Exact algorithm of Tanaka and Araki (2013) for $1 \mid s_{ij} \mid \sum w_j T_j$
 
 ## Supported problems
 
-Single machine, without release dates, with or without sequence-dependent setup times:
-* total weighted tardiness $1 \mid s_{ij} \mid \sum w_j T_j$;
-* total weighted completion time $1 \mid s_{ij} \mid \sum w_j C_j$.
+* $1 \mid s_{ij} \mid \sum w_j C_j$
+* $1 \mid s_{ij} \mid \sum w_j T_j$
 
 The algorithm throws `std::invalid_argument` on the other instances. It supports at most 127 jobs (after the removal of the zero cost jobs).
 

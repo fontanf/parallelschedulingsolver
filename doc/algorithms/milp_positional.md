@@ -6,7 +6,11 @@ Requires an MILP solver: build with `-DPARALLELSCHEDULINGSOLVER_USE_HIGHS=ON` (d
 
 ## Supported problems
 
-All the objectives of the repository, on single, identical, uniform or unrelated machines, with or without release dates.
+* $R_m \mid r_j \mid C_{\max}$
+* $R_m \mid r_j \mid L_{\max}$
+* $R_m \mid r_j \mid \sum w_j C_j$
+* $R_m \mid r_j \mid \sum w_j T_j$
+* $R_m \mid r_j \mid \sum w_j U_j$
 
 ## Principle
 
@@ -188,7 +192,7 @@ With normal instants, multiplying all the processing times by the same factor do
 
 ## Source files
 
-* [`include/parallelschedulingsolver/algorithms/milp_positional.hpp`](../include/parallelschedulingsolver/algorithms/milp_positional.hpp), [`src/algorithms/milp_positional.cpp`](../src/algorithms/milp_positional.cpp)
+* [`include/parallelschedulingsolver/algorithms/milp_positional.hpp`](../../include/parallelschedulingsolver/algorithms/milp_positional.hpp), [`src/algorithms/milp_positional.cpp`](../../src/algorithms/milp_positional.cpp)
 
 ## References
 

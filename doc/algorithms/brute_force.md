@@ -2,11 +2,11 @@
 
 `--algorithm brute-force`
 
-Source: [`src/algorithms/brute_force.cpp`](../src/algorithms/brute_force.cpp)
+Source: [`src/algorithms/brute_force.cpp`](../../src/algorithms/brute_force.cpp)
 
 ## Algorithm
 
-Enumerates the solutions and keeps the best one. It is only practical for very small instances, but it is simple enough for its correctness to be easy to trust, so it gives the reference optimal values of the tests of the other algorithms (see [`tests.md`](tests.md)).
+Enumerates the solutions and keeps the best one. It is only practical for very small instances, but it is simple enough for its correctness to be easy to trust, so it gives the reference optimal values of the tests of the other algorithms (see [`tests.md`](../tests.md)).
 
 All the objectives are regular, so once the sequence of the jobs of each machine is fixed, starting each job as early as possible is optimal: a job starts at $\max(C_{prev} + s_{prev, j}, r_j)$, where $C_{prev}$ is the completion time of the previous job of the machine and $s_{prev, j}$ the setup time.
 
@@ -31,7 +31,13 @@ The value of each candidate is computed directly. Each time the best value impro
 
 ## Supported problems
 
-All the problems of the repository: single, identical, uniform and unrelated machines, release dates, sequence-dependent setup times, rejection costs, all the objectives.
+* $R_m \mid r_j, s_{ijk}, \mathit{rej} \mid C_{\max}$
+* $R_m \mid r_j, s_{ijk}, \mathit{rej} \mid \sum w_j C_j$
+* $R_m \mid r_j, s_{ijk}, \mathit{rej} \mid \sum w_j T_j$
+* $R_m \mid r_j, s_{ijk} \mid L_{\max}$
+* $R_m \mid r_j, s_{ijk} \mid \sum w_j U_j$
+
+$\mathit{rej}$: rejection costs (a job may be rejected, its rejection cost being added to the objective).
 
 Practical sizes, for $10^6$ candidates (less than 1 s):
 

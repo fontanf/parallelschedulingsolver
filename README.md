@@ -269,6 +269,8 @@ $R_m \mid \mid \sum w_j C_j$
 $R_m \mid r_j \mid \sum w_j C_j$
 * [Time-indexed MILP](doc/algorithms/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
 * [Positional MILP](doc/algorithms/milp_positional.md) `--algorithm milp-positional` (exact)
+* [Lagrangian relaxation](doc/algorithms/lagrangian_dual.md) `--algorithm lagrangian-relaxation` and [column generation](doc/algorithms/lagrangian_dual.md) `--algorithm column-generation` (lower bounds)
+* [Branch-and-price](doc/algorithms/branch_and_price.md) `--algorithm branch-and-price` (exact)
 * [Local search](doc/algorithms/local_search.md) `--algorithm local-search`
 
 $R_m \mid s_{ijk} \mid \sum w_j C_j$
@@ -290,6 +292,8 @@ $R_m \mid \mid \sum w_j T_j$
 $R_m \mid r_j \mid \sum w_j T_j$
 * [Time-indexed MILP](doc/algorithms/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
 * [Positional MILP](doc/algorithms/milp_positional.md) `--algorithm milp-positional` (exact)
+* [Lagrangian relaxation](doc/algorithms/lagrangian_dual.md) `--algorithm lagrangian-relaxation` and [column generation](doc/algorithms/lagrangian_dual.md) `--algorithm column-generation` (lower bounds)
+* [Branch-and-price](doc/algorithms/branch_and_price.md) `--algorithm branch-and-price` (exact)
 * [Local search](doc/algorithms/local_search.md) `--algorithm local-search`
 
 $R_m \mid s_{ijk} \mid \sum w_j T_j$

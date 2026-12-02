@@ -8,6 +8,8 @@ Two algorithms for the Lagrangian dual of the time-indexed formulation: the cons
 
 * $R_m \mid s_{ijk}, \mathit{rej} \mid \sum w_j C_j$: lower bound
 * $R_m \mid s_{ijk}, \mathit{rej} \mid \sum w_j T_j$: lower bound
+* $R_m \mid r_j, \mathit{rej} \mid \sum w_j C_j$: lower bound
+* $R_m \mid r_j, \mathit{rej} \mid \sum w_j T_j$: lower bound
 
 $\mathit{rej}$: rejection costs (a job may be rejected, its rejection cost being added to the objective). On a single machine, those of the [time-indexed dynamic programming](dynamic_programming_time_indexed.md).
 
@@ -19,11 +21,11 @@ $$L(\mu) = \sum_g m_g SP_g(\mu) + \sum_i \mu_i + \sum_{i: e_i \ge 0} \min(0, e_i
 
 The paths are a schedule if each job is processed at most once (the path of a group is counted once for each of its machines), and exactly once if it can't be rejected.
 
-Upper bound of the makespan of a machine (the horizon of its network): the one of a single machine, $\sum_j p_j$ plus the largest total setup time (assignment relaxation). If all the machines are identical, also $(L + (m - 1) q) / m$, where $L = \sum_j (p_j + \max_i s_{ij})$ and $q = \max_j (p_j + \max_i s_{ij})$ (with the initial setup times among the $s_{ij}$): in an optimal schedule minimizing the sum of the completion times among the optimal ones, moving the last job $j$ of a machine $a$ to the end of another machine $b$ doesn't decrease its completion time, so $C_a \le C_b + q$ for all $b \ne a$, and with $\sum_b C_b \le L$, $C_a \le (L - C_a)/(m - 1) + q$.
+Upper bound of the makespan of a machine (the horizon of its network): the one of a single machine, $\sum_j p_j$ plus the largest total setup time (assignment relaxation). If all the machines are identical, also $(L + (m - 1) q) / m$, where $L = \sum_j (p_j + \max_i s_{ij})$ and $q = \max_j (p_j + \max_i s_{ij})$ (with the initial setup times among the $s_{ij}$): in an optimal schedule minimizing the sum of the completion times among the optimal ones, moving the last job $j$ of a machine $a$ to the end of another machine $b$ doesn't decrease its completion time, so $C_a \le C_b + q$ for all $b \ne a$, and with $\sum_b C_b \le L$, $C_a \le (L - C_a)/(m - 1) + q$. With release dates (without setup times), the largest release date $r_{\max}$ is added to both: all the jobs are released at $r_{\max}$, and a machine has no idle time after it, so $\sum_b (C_b - r_{\max}) \le L$ (the horizon of Kramer et al., 2020). The networks of the machines with release dates are described in [the time-indexed dynamic programming](dynamic_programming_time_indexed.md#release-dates).
 
 Network reduction: the cost of a schedule is at least the length of the path of one of its machines (in group $g$) plus $(m_g - 1) SP_g + \sum_{g' \ne g} m_{g'} SP_{g'}$ plus the constant term, so the arcs of the network of group $g$ whose paths are longer than the upper bound minus one minus these terms are removed. The constraint propagation, which assumes that all the jobs are processed on the machine, isn't used. An input network (`network`) is only supported on a single machine.
 
-Initial upper bound (if `upper_bound` is negative): list scheduling (each job on the machine where it completes first, with the setup times) in the orders of the instance, of the weighted shortest processing times (smallest processing time over the machines) and of the earliest due dates.
+Initial upper bound (if `upper_bound` is negative): list scheduling (each job on the machine where it completes first, with the setup times and the release dates) in the orders of the instance, of the weighted shortest processing times (smallest processing time over the machines), of the earliest due dates and of the earliest release dates.
 
 ## Lagrangian relaxation
 
@@ -58,7 +60,9 @@ Output: the best Lagrangian bound (`lagrangian_bound`, of the reduced network: i
 * with rejection costs for the jobs of even id (instances with at most 6 jobs): valid bounds, and the optimal value with the exact network;
 * the column generation bound is at least the Lagrangian relaxation bound (without reduction);
 * the callback: called at each evaluation, its upper bound is used;
-* unsupported instances.
+* the single machine instances with release dates of the tests (total (weighted) flow time and tardiness, optimal values of `test/algorithms/brute_force_test.txt`): valid bounds and feasible solutions, and the Lagrangian bound without reduction is at most the optimal value;
+* random instances with release dates, 6 jobs on 2 or 3 identical machines: valid bounds (brute force) and feasible solutions;
+* unsupported instances (makespan objective, release dates with setup times).
 
 On parallel machines, `test/algorithms/lagrangian_dual_parallel_test.txt`: identical and unrelated machines, with and without setup times, optimal values by brute force:
 * valid bounds and feasible solutions, with the default parameters, and with a large upper bound without reduction;
@@ -79,6 +83,7 @@ Mean bound over optimal value on these instances, with the default parameters: c
 
 ## References
 
+* A. Kramer, M. Dell'Amico, D. Feillet and M. Iori (2020). Scheduling jobs with release dates on identical parallel machines by minimizing the total weighted completion time. *Computers & Operations Research*, 123, 105018. [doi:10.1016/j.cor.2020.105018](https://doi.org/10.1016/j.cor.2020.105018)
 * S. Tanaka and S. Fujikuma (2012). A dynamic-programming-based exact algorithm for general single-machine scheduling with machine idle time. *Journal of Scheduling*, 15, 347–361. [doi:10.1007/s10951-011-0242-0](https://doi.org/10.1007/s10951-011-0242-0)
 * S. Tanaka and M. Araki (2013). An exact algorithm for the single-machine total weighted tardiness problem with sequence-dependent setup times. *Computers & Operations Research*, 40(1), 344–352. [doi:10.1016/j.cor.2012.07.004](https://doi.org/10.1016/j.cor.2012.07.004)
 * P. Wentges (1997). Weighted Dantzig–Wolfe decomposition for linear mixed-integer programming. *International Transactions in Operational Research*, 4(2), 151–162. [doi:10.1111/j.1475-3995.1997.tb00071.x](https://doi.org/10.1111/j.1475-3995.1997.tb00071.x)

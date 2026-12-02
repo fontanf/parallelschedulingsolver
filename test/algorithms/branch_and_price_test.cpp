@@ -71,7 +71,8 @@ Instance random_instance(
         double tau,
         double range,
         bool weighted,
-        std::mt19937_64& generator)
+        std::mt19937_64& generator,
+        double release_dates_factor = 0)
 {
     std::uniform_int_distribution<Time> distribution_p(1, 10);
     std::uniform_int_distribution<Time> distribution_w(1, 3);
@@ -96,6 +97,11 @@ Instance random_instance(
             instance_builder.set_job_due_date(job_id, due_date);
         if (weighted)
             instance_builder.set_job_weight(job_id, distribution_w(generator));
+        if (release_dates_factor > 0) {
+            std::uniform_int_distribution<Time> distribution_r(
+                    0, (Time)(release_dates_factor * total / number_of_machines));
+            instance_builder.set_job_release_date(job_id, distribution_r(generator));
+        }
     }
     return instance_builder.build();
 }
@@ -158,6 +164,8 @@ Instance with_rejection_costs(const Instance& instance)
             instance_builder.set_job_processing_time(job_id, machine_id, job.processing_times[machine_id]);
         if (job.due_date >= 0)
             instance_builder.set_job_due_date(job_id, job.due_date);
+        if (job.release_date > 0)
+            instance_builder.set_job_release_date(job_id, job.release_date);
         instance_builder.set_job_weight(job_id, job.weight);
         if (job_id % 2 == 0)
             instance_builder.set_job_rejection_cost(job_id, 5 + 23 * job_id);
@@ -172,8 +180,6 @@ GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ScheduleTest);
 
 TEST(BranchAndPrice, UnsupportedInstances)
 {
-    Instance release_dates = build_instance(Objective::TotalTardiness, 2, {{{1, 1}, 1, 1}});
-    EXPECT_THROW(branch_and_price(release_dates, default_parameters()), std::invalid_argument);
     Instance makespan = build_instance(Objective::Makespan, 2, {{{1, 1}, 0, 1}});
     EXPECT_THROW(branch_and_price(makespan, default_parameters()), std::invalid_argument);
     InstanceBuilder instance_builder;
@@ -256,6 +262,87 @@ TEST(BranchAndPrice, RandomInstances)
         }
     }
     EXPECT_GT(number_of_cuts, 0);
+}
+
+TEST(BranchAndPrice, ReleaseDates)
+{
+    // Random instances with release dates, 7 jobs on 1 to 3 identical
+    // machines, total (weighted) tardiness and total weighted completion
+    // time: the optimal value (brute force) and its proof, with each setting,
+    // and the proof with the optimal value as cutoff. The idle time and the
+    // cuts occur on some instances.
+    std::mt19937_64 generator(1);
+    Counter number_of_cuts = 0;
+    Counter number_of_idle_solutions = 0;
+    for (Counter instance_id = 0; instance_id < 36; ++instance_id) {
+        MachineId m = 1 + instance_id % 3;
+        double release_dates_factor = (instance_id / 3 % 2 == 0)? 0.5: 1.5;
+        bool weighted = (instance_id / 6 % 2 == 1);
+        Objective objective = (instance_id / 12 == 2)?
+            Objective::TotalFlowTime:
+            Objective::TotalTardiness;
+        Instance instance = random_instance(
+                objective, 7, m, 0.4, 0.6, weighted, generator, release_dates_factor);
+        BruteForceParameters brute_force_parameters;
+        brute_force_parameters.verbosity_level = 0;
+        Solution optimal_solution = brute_force(instance, brute_force_parameters).solution;
+        double optimal_value = optimal_solution.objective_value();
+        for (MachineId machine_id = 0; machine_id < m; ++machine_id) {
+            Time t = 0;
+            for (const auto& scheduled_job: optimal_solution.machine(machine_id).jobs) {
+                if (scheduled_job.start > t)
+                    number_of_idle_solutions++;
+                t = scheduled_job.start + instance.job(scheduled_job.job_id).processing_times[machine_id];
+            }
+        }
+        Counter setting = 0;
+        for (const BranchAndPriceParameters& parameters: settings()) {
+            BranchAndPriceOutput output = branch_and_price(instance, parameters);
+            EXPECT_TRUE(output.solution.feasible()) << setting << " " << instance_id;
+            EXPECT_EQ(output.solution.objective_value(), optimal_value) << setting << " " << instance_id;
+            EXPECT_EQ(output.bound(), optimal_value) << setting << " " << instance_id;
+            EXPECT_LE(output.root_bound, optimal_value + 1e-6) << setting << " " << instance_id;
+            number_of_cuts += output.number_of_cuts;
+            setting++;
+        }
+        BranchAndPriceOutput output = branch_and_price(
+                with_cutoff(instance, optimal_value),
+                default_parameters());
+        EXPECT_EQ(output.bound(), optimal_value) << instance_id;
+
+        // With rejection costs.
+        if (instance_id % 6 == 0) {
+            Instance instance_rejection = with_rejection_costs(instance);
+            double optimal_value_rejection = brute_force(instance_rejection, brute_force_parameters).solution.objective_value();
+            BranchAndPriceOutput output_rejection = branch_and_price(instance_rejection, default_parameters());
+            EXPECT_EQ(output_rejection.solution.objective_value(), optimal_value_rejection) << instance_id;
+            EXPECT_EQ(output_rejection.bound(), optimal_value_rejection) << instance_id;
+        }
+    }
+    EXPECT_GT(number_of_cuts, 0);
+    EXPECT_GT(number_of_idle_solutions, 0);
+}
+
+TEST(BranchAndPrice, SingleMachineReleaseDates)
+{
+    // Single machine instances with release dates of the tests (total
+    // (weighted) flow time and tardiness): the optimal value and its proof.
+    Counter number_of_instances = 0;
+    for (const TestInstancePath& files: get_test_instance_paths(
+                get_path({"test", "algorithms", "brute_force_test.txt"}))) {
+        if (files.instance_path.find("_single_release_dates/") == std::string::npos)
+            continue;
+        if (files.instance_path.find("flow_time") == std::string::npos
+                && files.instance_path.find("tardiness") == std::string::npos) {
+            continue;
+        }
+        const Instance instance = get_instance(files);
+        BranchAndPriceOutput output = branch_and_price(instance, default_parameters());
+        EXPECT_EQ(output.solution.objective_value(), files.objective_value) << files.instance_path;
+        EXPECT_EQ(output.bound(), files.objective_value) << files.instance_path;
+        number_of_instances++;
+    }
+    EXPECT_GT(number_of_instances, 0);
 }
 
 TEST(BranchAndPrice, FractionalLeaf)

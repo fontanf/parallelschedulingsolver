@@ -31,6 +31,11 @@ BENCHMARKS = {
         "objective": "total-tardiness",
         "dataset": "tanaka2008",
     },
+    "identical_release_dates_twft_kramer2020": {
+        "csv": "data_identical_release_dates_twft.csv",
+        "objective": "total-flow-time",
+        "dataset": "kramer2020",
+    },
     "identical_twt_pessoa2010": {
         "csv": "data_identical_twt.csv",
         "objective": "total-tardiness",

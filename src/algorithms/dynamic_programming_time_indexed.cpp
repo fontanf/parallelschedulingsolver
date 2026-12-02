@@ -41,7 +41,6 @@ const DynamicProgrammingTimeIndexedOutput parallelschedulingsolver::dynamic_prog
     DynamicProgrammingTimeIndexedOutput output(instance);
     AlgorithmFormatter algorithm_formatter(instance, parameters, output);
     algorithm_formatter.start("Dynamic programming, time-indexed");
-
     // Problem and initial network.
     std::shared_ptr<Network> network = parameters.network;
     if (network == nullptr) {

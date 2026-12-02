@@ -4,6 +4,7 @@ The benchmark instances of the repository, with their origin, the problems they 
 
 | Benchmark | Problem | Instances | Jobs | Machines | Reference values | CSV file |
 | --- | --- | --- | --- | --- | --- | --- |
+| `identical_release_dates_twft_kramer2020` | $P \mid r_j \mid \sum w_j C_j$ | 1,440 | 20 to 200 | 2 to 10 | local search (720 with up to 100 jobs) | `data/data_identical_release_dates_twft.csv` |
 | `identical_tt_tanaka2008` | $P \mid\mid \sum T_j$ | 2,250 | 20, 25 | 2 to 10 | optimal (all) | `data/data_identical_tt.csv` |
 | `identical_twt_pessoa2010` | $P \mid\mid \sum w_j T_j$ | 150 | 40, 50, 100 | 2, 4 | optimal (135), best known (15) | `data/data_identical_twt.csv` |
 | `single_twt_setup_times_cicirello2003` | $1 \mid s_{ij} \mid \sum w_j T_j$ | 120 | 60 | 1 | optimal (all) | `data/data_single_twt_setup_times.csv` |
@@ -28,6 +29,16 @@ streamlit run scripts/process_benchmarks.py
 ```
 
 The test instances, generated for the unit tests, are described in [tests.md](tests.md).
+
+## Kramer et al. (2020): $P \mid r_j \mid \sum w_j C_j$
+
+* Not archived: generated in `data/kramer2020/` by `python3 scripts/generate_kramer2020.py` (seed 0); format `json`, `data/data_identical_release_dates_twft.csv`.
+* Origin: the instances of Kramer et al. (2020) are not public. These ones follow their generation scheme, a generalization of the one of Nessah et al. (2008), but are not the same instances: they are not published as an archive, to be replaced by the original ones if they become available.
+* Designed for: total weighted completion time on identical parallel machines with release dates. The objective of the repository is the total weighted flow time $\sum w_j (C_j - r_j)$, which differs from $\sum w_j C_j$ by the constant $\sum w_j r_j$.
+* Size: $n \in \{20, 50, 100, 125, 150, 200\}$ jobs, $m \in \{2, 3, 5, 10\}$ machines, $\alpha \in \{0.2, 0.6, 1.0, 1.5, 2.0, 3.0\}$, $p_{\max} \in \{100, 1000\}$, 5 instances for each combination, 1,440 in total. Path: `kramer2020/pmax=<p_max>/n=<n>/m=<m>/n<n>-m<m>-a<alpha>-p<p_max>-<k>.json`, $k \in \{1, \dots, 5\}$. Kramer et al. report their results on the instances $k = 1$.
+* Generation: the processing times are uniform in $[1, p_{\max}]$, the weights in $[1, 10]$, and the release dates in $[0, \alpha\, n\, \bar{p} / m]$ (rounded down), with $\bar{p} = (1 + p_{\max}) / 2$ the mean processing time. The papers give $\bar{p} = 50.5$, for $p_{\max} = 100$; its value for $p_{\max} = 1000$ is an assumption of the script.
+* Reference values: the value of the [local search](algorithms/local_search.md) (seed 0) with the time limit of the iterated local search of Kramer et al., $n / 5$ s, for the 720 instances with at most 100 jobs; none for the larger ones yet. They give the cutoffs of the dual algorithms (`--cutoff`).
+* Time limit of the CSV file: 1800 s, as Kramer et al.
 
 ## Tanaka and Araki (2008): $P \mid\mid \sum T_j$
 
@@ -84,6 +95,8 @@ The test instances, generated for the unit tests, are described in [tests.md](te
 
 ## References
 
+* A. Kramer, M. Dell'Amico, D. Feillet and M. Iori (2020). Scheduling jobs with release dates on identical parallel machines by minimizing the total weighted completion time. *Computers & Operations Research*, 123, 105018. [doi:10.1016/j.cor.2020.105018](https://doi.org/10.1016/j.cor.2020.105018)
+* R. Nessah, F. Yalaoui and C. Chu (2008). A branch-and-bound algorithm to minimize total weighted completion time on identical parallel machines with job release dates. *Computers & Operations Research*, 35(4), 1176–1190. [doi:10.1016/j.cor.2006.07.010](https://doi.org/10.1016/j.cor.2006.07.010)
 * S. Tanaka and M. Araki (2008). A branch and bound algorithm with Lagrangian relaxation to minimize total tardiness on identical parallel machines. *International Journal of Production Economics*, 113(1), 446–458. [doi:10.1016/j.ijpe.2007.10.006](https://doi.org/10.1016/j.ijpe.2007.10.006)
 * C. N. Potts and L. N. Van Wassenhove (1985). A branch and bound algorithm for the total weighted tardiness problem. *Operations Research*, 33(2), 363–377. [doi:10.1287/opre.33.2.363](https://doi.org/10.1287/opre.33.2.363)
 * A. Pessoa, E. Uchoa, M. Poggi de Aragão and R. Rodrigues (2010). Exact algorithm over an arc-time-indexed formulation for parallel machine scheduling problems. *Mathematical Programming Computation*, 2, 259–290. [doi:10.1007/s12532-010-0019-z](https://doi.org/10.1007/s12532-010-0019-z)

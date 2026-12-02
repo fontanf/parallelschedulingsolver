@@ -6,14 +6,14 @@ Exact algorithm for parallel machines: the master problem of the [column generat
 
 ## Supported problems
 
-* $R_m \mid \mathit{rej} \mid \sum w_j C_j$: exact
-* $R_m \mid \mathit{rej} \mid \sum w_j T_j$: exact
+* $R_m \mid r_j, \mathit{rej} \mid \sum w_j C_j$: exact
+* $R_m \mid r_j, \mathit{rej} \mid \sum w_j T_j$: exact
 
-$\mathit{rej}$: rejection costs (a job may be rejected, its rejection cost being added to the objective). Without setup times (see [Setup times](#setup-times)) nor release dates.
+$\mathit{rej}$: rejection costs (a job may be rejected, its rejection cost being added to the objective). Without setup times (see [Setup times](#setup-times)). At most 127 jobs.
 
 ## Model
 
-The machines are grouped by identical processing times (see [Parallel machines](lagrangian_dual.md#parallel-machines)); group $g$ has $m_g$ machines and a network, the one of the subproblem of a machine. A path of the network of group $g$ is a sequence of jobs processed from time 0 without idle time, completed by the horizon of the network, where no job is processed twice in three successive jobs (relaxation LR2); a job may be processed several times in a path otherwise. Master problem:
+The machines are grouped by identical processing times (see [Parallel machines](lagrangian_dual.md#parallel-machines)); group $g$ has $m_g$ machines and a network, the one of the subproblem of a machine. A path of the network of group $g$ is a sequence of jobs processed from time 0 without idle time (with release dates, idle time is allowed before a job: see [Release dates](#release-dates)), completed by the horizon of the network, where no job is processed twice in three successive jobs (relaxation LR2); a job may be processed several times in a path otherwise. Master problem:
 
 $$\min \sum_g \sum_{P \in \mathcal{P}_g} c(P) x_P + \sum_{j: e_j \ge 0} e_j y_j$$
 
@@ -21,11 +21,11 @@ $$\text{s.t.} \quad \sum_g \sum_{P \in \mathcal{P}_g} V_j(P) x_P + y_j = 1 \ \ \
 
 where $\mathcal{P}_g$ is the set of the paths of the network of group $g$, $c(P)$ the cost of path $P$ (the sum of the costs $f_j(C_j)$ of its jobs at their completion times), $V_j(P)$ the number of times job $j$ is in $P$, and $y_j$ the rejection of job $j$.
 
-An integer solution is a schedule: each job $j$ has $V_j(P) x_P \le 1$, so it is in a single path, once, with $x_P = 1$; the paths of a group are processed by its $m_g$ machines (the empty path on the other ones). Conversely, a schedule is a solution if each of its machines processes its jobs from time 0 without idle time and by the horizon; some optimal schedule satisfies these conditions (the horizon is valid by the argument of [Parallel machines](lagrangian_dual.md#parallel-machines)).
+An integer solution is a schedule: each job $j$ has $V_j(P) x_P \le 1$, so it is in a single path, once, with $x_P = 1$; the paths of a group are processed by its $m_g$ machines (the empty path on the other ones). Conversely, a schedule is a solution if each of its machines processes its jobs from time 0 without idle time (with release dates, each job as early as possible) and by the horizon; some optimal schedule satisfies these conditions (the horizon is valid by the argument of [Parallel machines](lagrangian_dual.md#parallel-machines)).
 
 The linear relaxation of the master is the Lagrangian dual of the [column generation](lagrangian_dual.md#column-generation): mean bound over optimal value 0.995 to 1.00 on the parallel test instances.
 
-**Comparison with Kramer et al. (2020).** Their branch-and-price for $P \mid r_j \mid \sum w_j C_j$ solves the same set partitioning master, with the columns of an arc-flow graph: all the non-elementary schedules $S^+$, or those without 1-cycle $S^{1\text{-cycle}}$ (no job twice in a row; pricing with two labels with different last jobs at each time). Our paths also forbid the 2-cycles (no job twice in three successive jobs), so $Z(S^+) \le Z(S^{1\text{-cycle}}) \le Z(\text{LR2}) \le Z(S)$, where $S$ is the set of the elementary schedules: our relaxation dominates theirs. Their graph models the release dates with idle arcs to the next release date, which our networks don't support yet. Their branching is the one of van den Akker et al. (1999), as ours on the completion times.
+**Comparison with Kramer et al. (2020).** Their branch-and-price for $P \mid r_j \mid \sum w_j C_j$ solves the same set partitioning master, with the columns of an arc-flow graph: all the non-elementary schedules $S^+$, or those without 1-cycle $S^{1\text{-cycle}}$ (no job twice in a row; pricing with two labels with different last jobs at each time). Our paths also forbid the 2-cycles (no job twice in three successive jobs), so without release dates $Z(S^+) \le Z(S^{1\text{-cycle}}) \le Z(\text{LR2}) \le Z(S)$, where $S$ is the set of the elementary schedules: our relaxation dominates theirs. Their graph models the release dates with idle arcs to the next release date; ours allow idle time before any job, with the 2-cycles only forbidden between direct arcs (see [Release dates](#release-dates)), so the two relaxations are not comparable in general. Their branching is the one of van den Akker et al. (1999), as ours on the completion times.
 
 The branch-and-price is meant as a dual algorithm: it is run with the optimal value as cutoff (`--total-tardiness-cutoff` or `--total-flow-time-cutoff`, `Instance::cutoff`), and proves that no schedule is better. The upper bound $UB$ is the smallest of the cutoff and of the value of the best of the list schedules of the jobs in the orders of the instance, of the weighted shortest processing times (smallest processing time over the machines) and of the earliest due dates. Without a cutoff, the search still finds an optimal schedule, through the [leaves](#leaves). The machine schedules of the initial solution and the empty path of each group are the first columns.
 
@@ -39,7 +39,7 @@ Two paths with the same jobs in different orders have the same coefficients in t
 
 An arc of a network is a job $i$ completed at $t$ followed by a job $j$ (completed at $t + p_j$); two techniques of Pessoa et al. (2010) remove arcs, which makes the pricing faster (the root bound didn't change on the instances of [Results](#results)).
 
-**Interchange dominance** (Proposition 2, `interchange_dominance`, true by default). The orders $(i, j)$ with $i$ completed at $t$ and $(j, i)$ with $j$ completed at $t - p_i + p_j$ take the same interval: with $\Delta = f_i(t) + f_j(t + p_j) - f_j(t - p_i + p_j) - f_i(t + p_j)$, the arc of $(i, j)$ is removed if $\Delta > 0$, or if $\Delta = 0$ and $i > j$ (and the arc of $(j, i)$ if $\Delta < 0$). Swapping two adjacent jobs doesn't change the other jobs, and each swap decreases the cost, or keeps it and decreases the number of pairs in decreasing index order: some optimal schedule remains a path (`Network::remove_interchange_dominated_arcs`, applied to the root networks with the real costs, the networks of the feasibility phase included). On the instances of Tanaka and Araki (2008), about 75% of the arcs.
+**Interchange dominance** (Proposition 2, `interchange_dominance`, true by default). The orders $(i, j)$ with $i$ completed at $t$ and $(j, i)$ with $j$ completed at $t - p_i + p_j$ take the same interval: with $\Delta = f_i(t) + f_j(t + p_j) - f_j(t - p_i + p_j) - f_i(t + p_j)$, the arc of $(i, j)$ is removed if $\Delta > 0$, or if $\Delta = 0$ and $i > j$ (and the arc of $(j, i)$ if $\Delta < 0$). Swapping two adjacent jobs doesn't change the other jobs, and each swap decreases the cost, or keeps it and decreases the number of pairs in decreasing index order: some optimal schedule remains a path (`Network::remove_interchange_dominated_arcs`, applied to the root networks with the real costs, the networks of the feasibility phase included). With release dates, the arc of $(i, j)$ is only removed if $j$ can start at the start of $i$ ($r_j \le t - p_i$): the other order then respects the release dates. On the instances of Tanaka and Araki (2008), about 75% of the arcs.
 
 **Fixing by reduced costs** (Section 3.1, `reduced_cost_fixing`, true by default). After the pricing of the optimality phase of a node, with multipliers $\pi$ (the duals of the job rows) and $L_g$ the length of the shortest path of the network of group $g$ (the empty path included), the Lagrangian bound is
 $$LB(\pi) = \sum_j \pi_j + \sum_g m_g L_g + \sum_{j: e_j \ge 0} \min(0, e_j - \pi_j)$$
@@ -85,7 +85,7 @@ Oliveira and Pessoa (2020), for the jobs that can't be rejected. Let $t_S \in \{
 
 $$\sum_{q = t_S}^{r - 1} v_q + 2 \sum_{q = r}^{T} v_q - \sum_{q = \max(r - 1,\ T - p(S) + m (t_S - 1) + 1)}^{T - 1} u_q \ge 2.$$
 
-The last sum lowers the count of the blocks of $S$ that start late. Theorem 1 of the paper (for the arc-time-indexed formulation; our paths are some of its paths, without idle time) shows that the inequality stays valid with it. Subtracting terms makes the inequality stronger.
+The last sum lowers the count of the blocks of $S$ that start late. Theorem 1 of the paper (for the arc-time-indexed formulation, whose idle time is processed by unit idle arcs; our paths are some of its paths) shows that the inequality stays valid with it. Subtracting terms makes the inequality stronger.
 
 **Example.** In the running example, $t_S \in \{1, 2, 3\}$. With $t_S = 1$, $r = 6$: either a machine processes the three jobs, until 6, or both machines process some of them.
 * The schedule $\{(A, B), (C)\}$ leaves $S$ at 4 and at 2: $1 + 1 = 2$, satisfied.
@@ -231,6 +231,29 @@ The cuts that are slack at the relaxation solution of a cutting plane round are 
 
 Without the local search of the rounded capacity cuts, the root bounds are smaller on 27 of the 94 instances whose roots are solved by both versions (with a smaller rounded up bound on 22), and larger on 2 (by less than 0.8, with the same rounded up bound); on 4 machines, the gaps are 0.224% and 0.299%, the root times 2.4 s and 4.4 s. Without the skip of the light entering terms (with the 1% removal), the separation takes 2831 s on the 50 instances with 2 machines instead of 599 s.
 
+## Release dates
+
+The networks of the machines with release dates are described in [the time-indexed dynamic programming](dynamic_programming_time_indexed.md#release-dates): job $j$ completes at $r_j + p_j$ or later, and idle time is allowed before any job, so that a job restricted by the branching to complete at $t$ or later can start at $t - p_j$ after an idle time. The pricing returns the completion times of the path, which are those of the column. The horizon is the one of Kramer et al. (2020), $r_{\max} + \lfloor (\sum_j p_j + (m - 1) p_{\max}) / m \rfloor$ on $m$ identical machines (see [Parallel machines](lagrangian_dual.md#parallel-machines)). The objective is the weighted flow time $\sum w_j (C_j - r_j)$ of the repository, which differs from the weighted completion time $\sum w_j C_j$ of Kramer et al. by the constant $\sum w_j r_j$.
+
+**Cuts.** An idle time between job $i$ completed at $t$ and job $j$ started at $s > t$ ends a block: for a set $S$, the machine leaves $S$ at $t$ if $i \in S$, and enters it at $s$ if $j \in S$ (as the end and the start of a machine). The idle arc then has the cost of an arc from $i$ to the sink at $t$ plus the cost of an arc from the source to $j$ at $s$, which keeps the prefix minimum of the dynamic programming. The balance of the [rounded capacity cuts](#rounded-capacity-cuts) and the argument of the [overload elimination cuts](#overload-elimination-cuts) hold with idle time: a machine processing at least $r$ units of $S$ still leaves $S$ at $r$ or later.
+
+**Leaves.** The intervals $[C_j - p_j, C_j]$ start at $r_j$ or later, and a column still processes one job at a time, so the schedule of the [interval coloring](#leaves) respects the release dates.
+
+**Results.** Instances `identical_release_dates_twft_kramer2020` (generated as those of Kramer et al., 2020, see [the benchmarks](../benchmarks.md)) reported by Kramer et al.: $k = 1$, $p_{\max} = 100$, one instance for each $\alpha$, with the value of the local search as cutoff, 600 s, 3 runs in parallel. The local search value is optimal on all of them. Root gap: mean of $(UB - LB) / UB$ at the root.
+
+| $n$ | $m$ | Solved | Root gap | Time, mean (max) | Nodes (total) |
+|---|---|---|---|---|---|
+| 20 | 2 | 6 / 6 | 0.057% | 0.4 s (0.8 s) | 8 |
+| 20 | 3 | 6 / 6 | 0.024% | 0.2 s (0.2 s) | 8 |
+| 20 | 5 | 6 / 6 | 0.000% | 0.1 s (0.2 s) | 6 |
+| 20 | 10 | 6 / 6 | 0.000% | 0.0 s (0.1 s) | 6 |
+| 50 | 2 | 6 / 6 | 0.031% | 19.7 s (36.6 s) | 16 |
+| 50 | 3 | 6 / 6 | 0.057% | 105.2 s (555.2 s) | 600 |
+| 50 | 5 | 6 / 6 | 0.034% | 14.4 s (57.6 s) | 110 |
+| 50 | 10 | 6 / 6 | 0.004% | 2.9 s (6.0 s) | 26 |
+
+On their own instances (not public), the branch-and-price of Kramer et al. solves all those with 20 jobs and 22 of the 24 with 50 jobs in 1800 s.
+
 ## Setup times
 
 With sequence-dependent setup times, a path processes its jobs with the setup times between successive jobs, so the leaf argument fails: the intervals of a group don't contain the setup times, which depend on the order of the jobs on each machine, and a coloring of the intervals isn't a schedule with these setup times. A further branching on the successive jobs ($j$ is processed right after $i$ / isn't; arcs of the networks removed) would be needed, as in the arc-time-indexed formulation of Pessoa et al. (2010). Instances with setup times are rejected (`std::invalid_argument`) for now.
@@ -242,7 +265,9 @@ With sequence-dependent setup times, a path processes its jobs with the setup ti
 * random instances with 7 jobs on 2 or 3 identical machines (total (weighted) tardiness and total weighted completion time, generation of Fisher, 1976), with the same settings: the optimal value (brute force) and its proof; the cuts are separated on some instances (also checked once on 600 random instances with 2 to 4 machines);
 * the example of [Leaves](#leaves): the optimal value and its proof;
 * with rejection costs for the jobs of even id (instances with at most 6 jobs), with the default setting and without the arc removal and the cuts: the optimal value (brute force) and its proof;
-* instances with release dates, with setup times, with the makespan objective: `std::invalid_argument`.
+* random instances with release dates, 7 jobs on 1 to 3 identical machines (total (weighted) tardiness and total weighted flow time), with the same settings: the optimal value (brute force) and its proof, and the proof with the optimal value as cutoff; idle time occurs in some optimal schedules, and the cuts are separated on some instances;
+* the single machine instances with release dates of the tests (total (weighted) flow time and tardiness): the optimal value and its proof;
+* instances with setup times, with the makespan objective: `std::invalid_argument`.
 
 ## Source files
 

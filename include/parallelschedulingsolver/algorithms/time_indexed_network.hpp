@@ -7,6 +7,15 @@
  * j, and its length is f_i(t) - mu_i. Without idle time, a schedule is a path
  * from the source (time 0) to the sink.
  *
+ * With release dates, job i can't complete before r_i + p_i, and idle time
+ * is allowed before any job: a state v_it may also be reached from any state
+ * completed before t - p_i, or from the source (the machine idle from time
+ * 0), through an idle arc. Such paths with unnecessary idle time cost more
+ * than the same jobs without it, but they are needed once the completion
+ * times are restricted (branching). Across an idle arc, only the jobs on
+ * both sides must differ: the constraint on three successive jobs doesn't
+ * apply. Release dates are not supported with modifiers nor setup times.
+ *
  * With state-space modifiers on a set of jobs M (Tanaka et al., 2009), a node
  * (a state) is v^b_it, where b is the set of jobs of M processed up to and
  * including job i: the jobs of M are processed exactly once on the paths
@@ -143,6 +152,12 @@ struct Problem
 
     std::vector<Time> due_dates;
 
+    /** Release dates. */
+    std::vector<Time> release_dates;
+
+    /** True if some jobs have a positive release date. */
+    bool has_release_dates = false;
+
     /** Rejection costs; -1 if the job must be scheduled. */
     std::vector<Time> rejection_costs;
 
@@ -152,7 +167,10 @@ struct Problem
     /** Jobs that must be scheduled. */
     Mask mandatory_jobs;
 
-    /** Total weighted tardiness if true, total weighted completion time otherwise. */
+    /**
+     * Total weighted tardiness if true, total weighted flow time
+     * sum_j w_j (C_j - r_j) otherwise.
+     */
     bool tardiness = true;
 
     /**
@@ -187,16 +205,20 @@ struct Problem
                 return 0;
             return weights[job_id] * (t - due_dates[job_id]);
         }
-        return weights[job_id] * t;
+        return weights[job_id] * (t - release_dates[job_id]);
     }
 
-    /** Total cost of a sequence of jobs. */
+    /** Total cost of a sequence of jobs, each started as early as possible. */
     Time sequence_cost(const std::vector<JobId>& sequence) const;
+
+    /** Completion times of a sequence of jobs, each started as early as possible. */
+    std::vector<Time> completion_times(const std::vector<JobId>& sequence) const;
 };
 
 /**
  * Build the problem of an instance: single machine, total (weighted)
- * tardiness or total (weighted) completion time, without release dates.
+ * tardiness or total (weighted) completion time, with release dates or with
+ * setup times.
  *
  * If 'remove_zero_cost_jobs', the zero cost jobs that can be moved to the end
  * of any schedule without increasing its cost (Section 5.1 of Tanaka and
@@ -214,16 +236,18 @@ std::shared_ptr<const Problem> build_problem(
 /**
  * Subproblem of a machine of an instance with parallel machines (or a single
  * machine): the jobs of the instance (none removed), with their processing
- * times and the setup times of the machine, all optional (rejection cost 0,
- * no lower bound of the makespan), since they may be processed on other
- * machines or rejected. The rejection costs of the instance are not part of
- * the subproblem.
+ * times, release dates and the setup times of the machine, all optional
+ * (rejection cost 0, no lower bound of the makespan), since they may be
+ * processed on other machines or rejected. The rejection costs of the
+ * instance are not part of the subproblem.
  *
  * Upper bound of the makespan: the one of a single machine; if all the
  * machines are identical, (L + (m - 1) q) / m, where L is the sum over the
  * jobs of the processing time plus the largest setup time before the job, and
  * q the largest of these terms (the last job of a machine of some optimal
- * schedule can't complete later than at the end of any other machine).
+ * schedule can't complete later than at the end of any other machine); with
+ * release dates, plus the largest release date (all the jobs are released
+ * then; Kramer et al., 2020).
  *
  * Throw std::invalid_argument if the instance is not supported, or if it has
  * more than 127 jobs.
@@ -246,7 +270,8 @@ std::vector<std::vector<MachineId>> identical_machine_groups(const Instance& ins
 
 /**
  * Schedule of all the jobs in the order of a sequence of jobs of the
- * instance, each on the machine where it completes first.
+ * instance, each on the machine where it completes first, as early as
+ * possible.
  */
 Solution list_schedule(
         const Instance& instance,
@@ -254,8 +279,8 @@ Solution list_schedule(
 
 /**
  * Initial solution: the best of the schedules of all the jobs in the order of
- * the problem, of the weighted shortest processing times and of the earliest
- * due dates. On a single machine, the problem is the one of the instance
+ * the problem, of the weighted shortest processing times, of the earliest
+ * due dates and of the earliest release dates. On a single machine, the problem is the one of the instance
  * (build_problem); on the subproblem of a machine (build_machine_problem), the
  * jobs are list scheduled, and the processing time of a job is its smallest
  * one.
@@ -318,6 +343,15 @@ struct Labels
         }
     }
 
+    /** Add the paths of other labels. */
+    void merge(const Labels& labels)
+    {
+        if (labels.best_job != -1)
+            add(labels.best, labels.best_job);
+        if (labels.second_job != -1)
+            add(labels.second, labels.second_job);
+    }
+
     /** Shortest path length whose neighbor job is not job_id. */
     double excluding(JobId job_id) const { return (best_job != job_id)? best: second; }
 
@@ -332,6 +366,13 @@ struct State
 
     /** Jobs of the predecessors (arcs); element n: the source. */
     Mask predecessors;
+
+    /**
+     * True if the state can be reached through an idle arc: from any state
+     * completed before the start of its job, or from the source (only with
+     * release dates).
+     */
+    bool idle = false;
 
     /** True if the arc to the sink exists. */
     bool sink = false;
@@ -355,9 +396,12 @@ public:
 
     /**
      * Cost of the arc from job_id_prev to job_id at time t, the completion
-     * time of job_id_prev (the start of the machine, 0, if job_id_prev is the
-     * source); job_id_prev or job_id is the number of jobs for the source or
-     * the sink.
+     * time of job_id_prev and the start of job_id; job_id_prev or job_id is
+     * the number of jobs for the source or the sink. An arc from the source
+     * at t > 0 is the start of job_id after an idle time, and an arc to the
+     * sink is also the end of a job followed by an idle time: an idle arc
+     * from job i completed at t to job j started at s costs
+     * cost(i, n, t) + cost(n, j, s).
      */
     virtual double cost(
             JobId job_id_prev,
@@ -528,10 +572,15 @@ public:
             Direction direction,
             const std::vector<double>& multipliers) const;
 
-    /** Sequence of jobs of the shortest path, from the labels of the given direction. */
+    /**
+     * Sequence of jobs of the shortest path, from the labels of the given
+     * direction, and the completion times of its jobs if 'completion_times'
+     * isn't nullptr.
+     */
     std::vector<JobId> shortest_path(
             Direction direction,
-            const std::vector<double>& multipliers) const;
+            const std::vector<double>& multipliers,
+            std::vector<Time>* completion_times = nullptr) const;
 
     /*
      * Network reduction.
@@ -556,7 +605,8 @@ public:
      * t + p_j, take the same interval; the arc of the most expensive order is
      * removed (in case of tie, the one whose first job has the largest
      * index). Some optimal schedule remains a path, but not all the
-     * schedules: the network is then restricted.
+     * schedules: the network is then restricted. With release dates, an arc
+     * is only removed if the other order respects them.
      *
      * Without modifiers nor setup times.
      */
@@ -576,7 +626,7 @@ public:
     /**
      * Constraint propagation (Tanaka and Fujikuma, 2012): time windows from
      * the network, consistency tests, removal of the nodes outside the time
-     * windows and direct elimination.
+     * windows and direct elimination. Nothing is done with release dates.
      */
     void propagate_constraints();
 
@@ -593,6 +643,7 @@ public:
     /**
      * Generate the network with the modifiers of this network plus the
      * given jobs, in the given direction, with the labels of this direction.
+     * Not with release dates.
      *
      * The labels of the other direction of this network must have been
      * computed with the same multipliers: an arc of the new network is not
@@ -695,6 +746,20 @@ private:
 
     /** Remove the states that are not alive. */
     void compact();
+
+    /**
+     * Key of the labels of the paths through an idle arc: the neighbor job
+     * across an idle arc doesn't constrain the next one.
+     */
+    JobId idle_key() const { return problem_->number_of_jobs + 1; }
+
+    /**
+     * For each time t, the forward labels of the paths ending at time t or
+     * before, followed by an idle arc (including the arc to the idle arc),
+     * keyed by their last job (the source, n, for the machine idle from time
+     * 0).
+     */
+    std::vector<Labels> idle_forward_labels() const;
 
     /*
      * Private attributes.

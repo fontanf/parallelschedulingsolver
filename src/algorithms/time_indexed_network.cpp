@@ -12,15 +12,25 @@ using namespace parallelschedulingsolver::time_indexed;
 
 Time Problem::sequence_cost(const std::vector<JobId>& sequence) const
 {
-    Time t = 0;
+    std::vector<Time> times = completion_times(sequence);
     Time total_cost = 0;
+    for (size_t pos = 0; pos < sequence.size(); ++pos)
+        total_cost += cost(sequence[pos], times[pos]);
+    return total_cost;
+}
+
+std::vector<Time> Problem::completion_times(const std::vector<JobId>& sequence) const
+{
+    std::vector<Time> times;
+    Time t = 0;
     JobId previous_job_id = -1;
     for (JobId job_id: sequence) {
-        t += setup_time(previous_job_id, job_id) + processing_times[job_id];
-        total_cost += cost(job_id, t);
+        t = (std::max)(t + setup_time(previous_job_id, job_id), release_dates[job_id])
+            + processing_times[job_id];
+        times.push_back(t);
         previous_job_id = job_id;
     }
-    return total_cost;
+    return times;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -107,6 +117,14 @@ void Network::compute_forward_labels(const std::vector<double>& multipliers)
     bool dense = modifiers_.empty();
     if (dense)
         dense_labels_.assign(number_of_buckets, Labels());
+    // Idle arcs: labels of the paths ending at each time or before, followed
+    // by an idle arc (see idle_forward_labels).
+    std::vector<Labels> idle_labels;
+    Labels idle_current;
+    if (problem.has_release_dates) {
+        idle_labels.resize(problem.maximum_makespan + 1);
+        idle_current.add(0, n);
+    }
     for (Time t = 0; t <= problem.maximum_makespan; ++t) {
         for (JobId job_id = 0; job_id < n; ++job_id) {
             int64_t bucket = bucket_id(job_id, t);
@@ -119,6 +137,13 @@ void Network::compute_forward_labels(const std::vector<double>& multipliers)
                     ++state_id) {
                 const State& state = states_[state_id];
                 Labels labels;
+                if (state.idle) {
+                    // From the paths ending before the start of the job.
+                    Time s = t - p;
+                    double value = idle_labels[s - 1].excluding(job_id);
+                    if (value != INF)
+                        labels.add(value + c + arc_cost(n, job_id, s), idle_key());
+                }
                 if (dense) {
                     // Without modifiers, the predecessor of the state
                     // through job_id_prev is the state of its bucket.
@@ -159,11 +184,38 @@ void Network::compute_forward_labels(const std::vector<double>& multipliers)
                     });
                 }
                 forward_labels_[state_id] = labels;
+                if (problem.has_release_dates && labels.best != INF)
+                    idle_current.add(labels.best + arc_cost(job_id, n, t), job_id);
             }
         }
+        if (problem.has_release_dates)
+            idle_labels[t] = idle_current;
     }
     labels_direction_ = Direction::Forward;
     set_labels_up_to_date(Direction::Forward, multipliers);
+}
+
+std::vector<Labels> Network::idle_forward_labels() const
+{
+    const Problem& problem = *problem_;
+    JobId n = problem.number_of_jobs;
+    std::vector<Labels> idle_labels(problem.maximum_makespan + 1);
+    Labels current;
+    current.add(0, n);
+    for (Time t = 0; t <= problem.maximum_makespan; ++t) {
+        for (JobId job_id = 0; job_id < n; ++job_id) {
+            int64_t bucket = bucket_id(job_id, t);
+            for (int64_t state_id = bucket_starts_[bucket];
+                    state_id < bucket_starts_[bucket + 1];
+                    ++state_id) {
+                const Labels& labels = forward_labels_[state_id];
+                if (labels.best != INF)
+                    current.add(labels.best + arc_cost(job_id, n, t), job_id);
+            }
+        }
+        idle_labels[t] = current;
+    }
+    return idle_labels;
 }
 
 void Network::compute_backward_labels(const std::vector<double>& multipliers)
@@ -179,7 +231,17 @@ void Network::compute_backward_labels(const std::vector<double>& multipliers)
         dense_labels_.assign(number_of_buckets, Labels());
     for (Labels& labels: backward_labels_)
         labels.reset();
+    // Idle arcs: for each start time s, the paths from the states whose job
+    // starts at s after an idle arc (including the arc from the idle arc),
+    // keyed by their job; 'idle_after': those starting after the current
+    // time.
+    std::vector<Labels> idle_labels;
+    Labels idle_after;
+    if (problem.has_release_dates)
+        idle_labels.resize(problem.maximum_makespan + 1);
     for (Time t = problem.maximum_makespan; t >= 0; --t) {
+        if (problem.has_release_dates && t + 1 <= problem.maximum_makespan)
+            idle_after.merge(idle_labels[t + 1]);
         for (JobId job_id = 0; job_id < n; ++job_id) {
             int64_t bucket = bucket_id(job_id, t);
             if (bucket_starts_[bucket] == bucket_starts_[bucket + 1])
@@ -195,8 +257,17 @@ void Network::compute_backward_labels(const std::vector<double>& multipliers)
                     backward_labels_[state_id];
                 if (state.sink)
                     labels.add(sink_cost(state.mask, multipliers) + arc_cost(job_id, n, t), n);
+                if (problem.has_release_dates) {
+                    double value = idle_after.excluding(job_id);
+                    if (value != INF)
+                        labels.add(value + arc_cost(job_id, n, t), idle_key());
+                }
                 if (dense)
                     backward_labels_[state_id] = labels;
+                if (state.idle && labels.best != INF) {
+                    Time s = t - p;
+                    idle_labels[s].add(c + arc_cost(n, job_id, s) + labels.best, job_id);
+                }
                 Mask mask = predecessor_mask(state.mask, job_id);
                 state.predecessors.for_each([&](JobId job_id_prev)
                 {
@@ -271,6 +342,15 @@ double Network::shortest_path_length(
                             + arc_cost(n, job_id, 0)
                             + backward_labels_[state_id].best);
                 }
+                // The machine idle from time 0.
+                if (state.idle) {
+                    Time s = t - problem.processing_times[job_id];
+                    length = (std::min)(
+                            length,
+                            problem.cost(job_id, t) - multipliers[job_id]
+                            + arc_cost(n, job_id, s)
+                            + backward_labels_[state_id].best);
+                }
             }
         }
     }
@@ -279,7 +359,8 @@ double Network::shortest_path_length(
 
 std::vector<JobId> Network::shortest_path(
         Direction direction,
-        const std::vector<double>& multipliers) const
+        const std::vector<double>& multipliers,
+        std::vector<Time>* completion_times) const
 {
     const Problem& problem = *problem_;
     JobId n = problem.number_of_jobs;
@@ -308,22 +389,72 @@ std::vector<JobId> Network::shortest_path(
                         + arc_cost(n, job_id, 0)
                         + backward_labels_[state_id].best;
                 }
+                if (state.idle) {
+                    Time s = t - problem.processing_times[job_id];
+                    length = (std::min)(
+                            length,
+                            problem.cost(job_id, t) - multipliers[job_id]
+                            + arc_cost(n, job_id, s)
+                            + backward_labels_[state_id].best);
+                }
             }
             if (length < endpoint.length)
                 endpoint = {state_id, job_id, t, length};
         }
     }
     std::vector<JobId> sequence;
-    if (endpoint.state_id == -1)
+    std::vector<Time> times;
+    if (endpoint.state_id == -1) {
+        if (completion_times != nullptr)
+            completion_times->clear();
         return sequence;
+    }
 
     int64_t state_id = endpoint.state_id;
     JobId job_id = endpoint.job_id;
     Time t = endpoint.t;
     sequence.push_back(job_id);
+    times.push_back(t);
     if (direction == Direction::Forward) {
         JobId job_id_prev = forward_labels_[state_id].best_job;
         while (job_id_prev != n && job_id_prev != -1) {
+            if (job_id_prev == idle_key()) {
+                // The state before the idle arc minimizing its label (the
+                // one of the labels of the state); none for the source.
+                Time s = t - problem.processing_times[job_id];
+                double best_value = 0;
+                int64_t best_state_id = -1;
+                JobId best_job_id = -1;
+                Time best_t = -1;
+                for (Time t_prev = 0; t_prev < s; ++t_prev) {
+                    for (JobId job_id_2 = 0; job_id_2 < n; ++job_id_2) {
+                        if (job_id_2 == job_id)
+                            continue;
+                        int64_t bucket = bucket_id(job_id_2, t_prev);
+                        for (int64_t state_id_2 = bucket_starts_[bucket];
+                                state_id_2 < bucket_starts_[bucket + 1];
+                                ++state_id_2) {
+                            double value = forward_labels_[state_id_2].best
+                                + arc_cost(job_id_2, n, t_prev);
+                            if (value < best_value) {
+                                best_value = value;
+                                best_state_id = state_id_2;
+                                best_job_id = job_id_2;
+                                best_t = t_prev;
+                            }
+                        }
+                    }
+                }
+                if (best_state_id == -1)
+                    break;
+                state_id = best_state_id;
+                job_id = best_job_id;
+                t = best_t;
+                sequence.push_back(job_id);
+                times.push_back(t);
+                job_id_prev = forward_labels_[state_id].best_job;
+                continue;
+            }
             Time t_prev = t - problem.setup_time(job_id_prev, job_id) - problem.processing_times[job_id];
             int64_t state_id_prev = find(
                     job_id_prev,
@@ -336,12 +467,55 @@ std::vector<JobId> Network::shortest_path(
             job_id = job_id_prev;
             state_id = state_id_prev;
             sequence.push_back(job_id);
+            times.push_back(t);
             job_id_prev = job_id_prev_prev;
         }
         std::reverse(sequence.begin(), sequence.end());
+        std::reverse(times.begin(), times.end());
     } else {
         JobId job_id_next = backward_labels_[state_id].best_job;
         while (job_id_next != n && job_id_next != -1) {
+            if (job_id_next == idle_key()) {
+                // The state after the idle arc minimizing its label.
+                double best_value = INF;
+                int64_t best_state_id = -1;
+                JobId best_job_id = -1;
+                Time best_t = -1;
+                for (Time t_next = t + 2; t_next <= problem.maximum_makespan; ++t_next) {
+                    for (JobId job_id_2 = 0; job_id_2 < n; ++job_id_2) {
+                        if (job_id_2 == job_id)
+                            continue;
+                        Time s = t_next - problem.processing_times[job_id_2];
+                        if (s <= t)
+                            continue;
+                        int64_t bucket = bucket_id(job_id_2, t_next);
+                        for (int64_t state_id_2 = bucket_starts_[bucket];
+                                state_id_2 < bucket_starts_[bucket + 1];
+                                ++state_id_2) {
+                            if (!states_[state_id_2].idle)
+                                continue;
+                            double value = problem.cost(job_id_2, t_next) - multipliers[job_id_2]
+                                + arc_cost(n, job_id_2, s)
+                                + backward_labels_[state_id_2].best;
+                            if (value < best_value) {
+                                best_value = value;
+                                best_state_id = state_id_2;
+                                best_job_id = job_id_2;
+                                best_t = t_next;
+                            }
+                        }
+                    }
+                }
+                if (best_state_id == -1)
+                    break;
+                state_id = best_state_id;
+                job_id = best_job_id;
+                t = best_t;
+                sequence.push_back(job_id);
+                times.push_back(t);
+                job_id_next = backward_labels_[state_id].best_job;
+                continue;
+            }
             Mask mask;
             successor_mask(states_[state_id].mask, job_id_next, mask);
             Time t_next = t
@@ -355,9 +529,12 @@ std::vector<JobId> Network::shortest_path(
             job_id = job_id_next;
             state_id = state_id_next;
             sequence.push_back(job_id);
+            times.push_back(t);
             job_id_next = job_id_next_next;
         }
     }
+    if (completion_times != nullptr)
+        *completion_times = times;
     return sequence;
 }
 
@@ -421,23 +598,33 @@ void Network::clean()
                     if (state_id_prev == -1 || !states_[state_id_prev].alive)
                         state.predecessors.reset(job_id_prev);
                 });
-                if (state.predecessors.empty())
+                // A state reached through an idle arc is reachable from the
+                // source (the machine idle from time 0).
+                if (state.predecessors.empty() && !state.idle)
                     state.alive = false;
             }
         }
     }
 
-    // Backward: states from which the sink is reachable.
+    // Backward: states from which the sink is reachable. With idle arcs,
+    // through the states reached by an idle arc starting later (number of
+    // them by start time, and starting after the current time).
+    std::vector<Counter> idle_starts;
+    Counter number_of_idle_states_after = 0;
+    if (problem.has_release_dates)
+        idle_starts.assign(problem.maximum_makespan + 2, 0);
     for (Time t = problem.maximum_makespan; t >= 0; --t) {
+        if (problem.has_release_dates)
+            number_of_idle_states_after += idle_starts[t + 1];
         for (JobId job_id = 0; job_id < n; ++job_id) {
             int64_t bucket = bucket_id(job_id, t);
             for (int64_t state_id = bucket_starts_[bucket];
                     state_id < bucket_starts_[bucket + 1];
                     ++state_id) {
                 State& state = states_[state_id];
-                if (!state.alive || state.sink)
+                if (!state.alive)
                     continue;
-                bool ok = false;
+                bool ok = state.sink || (number_of_idle_states_after > 0);
                 for (JobId job_id_next = 0; job_id_next < n && !ok; ++job_id_next) {
                     if (job_id_next == job_id)
                         continue;
@@ -456,6 +643,8 @@ void Network::clean()
                 }
                 if (!ok)
                     state.alive = false;
+                else if (state.idle)
+                    idle_starts[t - problem.processing_times[job_id]]++;
             }
         }
     }
@@ -470,6 +659,9 @@ void Network::reduce(
 {
     const Problem& problem = *problem_;
     JobId n = problem.number_of_jobs;
+    std::vector<Labels> idle_labels;
+    if (problem.has_release_dates)
+        idle_labels = idle_forward_labels();
     for (Time t = 0; t <= problem.maximum_makespan; ++t) {
         for (JobId job_id = 0; job_id < n; ++job_id) {
             int64_t bucket = bucket_id(job_id, t);
@@ -483,6 +675,14 @@ void Network::reduce(
                 State& state = states_[state_id];
                 const Labels& forward = forward_labels_[state_id];
                 const Labels& backward = backward_labels_[state_id];
+                if (state.idle
+                        && idle_labels[t - p - 1].excluding(job_id)
+                        + c
+                        + arc_cost(n, job_id, t - p)
+                        + backward.best
+                        + sum_of_multipliers > threshold) {
+                    state.idle = false;
+                }
                 if (state.sink
                         && forward.best + sink_cost(state.mask, multipliers)
                         + arc_cost(job_id, n, t)
@@ -511,7 +711,7 @@ void Network::reduce(
                         state.predecessors.reset(job_id_prev);
                     }
                 });
-                if (state.predecessors.empty())
+                if (state.predecessors.empty() && !state.idle)
                     state.alive = false;
             }
         }
@@ -556,6 +756,9 @@ void Network::remove_interchange_dominated_arcs(const Problem& cost_problem)
                     // completed at t; or j completed at t - p_i, then i
                     // completed at t.
                     Time p_i = problem.processing_times[job_id_prev];
+                    // The other order must respect the release date of j.
+                    if (problem.release_dates[job_id] > t - p_i - p_j)
+                        return;
                     double delta
                         = cost_problem.cost(job_id_prev, t - p_j)
                         + cost_problem.cost(job_id, t)
@@ -566,7 +769,7 @@ void Network::remove_interchange_dominated_arcs(const Problem& cost_problem)
                         removed = true;
                     }
                 });
-                if (state.predecessors.empty())
+                if (state.predecessors.empty() && !state.idle)
                     state.alive = false;
             }
         }
@@ -596,8 +799,15 @@ bool Network::contains_path(
         const State& state = states_[state_id];
         if (!state.alive)
             return false;
-        if (!state.predecessors.get((pos == 0)? n: jobs[pos - 1]))
+        Time start = completion_times[pos] - problem_->processing_times[job_id];
+        Time previous_completion = (pos == 0)? 0: completion_times[pos - 1];
+        if (start > previous_completion) {
+            // Idle arc.
+            if (!state.idle || (pos > 0 && jobs[pos - 1] == job_id))
+                return false;
+        } else if (!state.predecessors.get((pos == 0)? n: jobs[pos - 1])) {
             return false;
+        }
         mask = mask_next;
     }
     return state_id == -1 || states_[state_id].sink;
@@ -642,7 +852,7 @@ void Network::propagate_constraints()
 {
     const Problem& problem = *problem_;
     // The consistency tests assume that all the jobs are scheduled.
-    if (problem.has_rejection_costs)
+    if (problem.has_rejection_costs || problem.has_release_dates)
         return;
     JobId n = problem.number_of_jobs;
     const std::vector<Time>& pp = problem.extended_processing_times;
@@ -828,11 +1038,13 @@ Network Network::initial_network(const std::shared_ptr<const Problem>& problem_p
             int64_t bucket = network.bucket_id(job_id, t);
             network.bucket_starts_[bucket] = network.states_.size();
             Time p = problem.processing_times[job_id];
-            if (t < p)
+            if (t < problem.release_dates[job_id] + p)
                 continue;
             State state;
             if (t == problem.setup_time(-1, job_id) + p)
                 state.predecessors.set(n);
+            // With release dates, idle time before any job.
+            state.idle = (problem.has_release_dates && t - p > 0);
             for (JobId job_id_prev = 0; job_id_prev < n; ++job_id_prev) {
                 if (job_id_prev == job_id)
                     continue;
@@ -845,7 +1057,7 @@ Network Network::initial_network(const std::shared_ptr<const Problem>& problem_p
                     state.predecessors.set(job_id_prev);
                 }
             }
-            if (state.predecessors.empty())
+            if (state.predecessors.empty() && !state.idle)
                 continue;
             state.sink = (t >= problem.minimum_makespan);
             network.push_state(state, Labels(), Labels());
@@ -884,6 +1096,11 @@ bool Network::generate(
         throw std::invalid_argument(
                 FUNC_SIGNATURE + ": "
                 "the generation doesn't support arc costs.");
+    }
+    if (problem_->has_release_dates) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "the generation doesn't support release dates.");
     }
     const Problem& problem = *problem_;
     JobId n = problem.number_of_jobs;
@@ -1175,10 +1392,10 @@ void check_instance(
     }
     for (JobId job_id = 0; job_id < instance.number_of_jobs(); ++job_id) {
         const Job& job = instance.job(job_id);
-        if (job.release_date != 0) {
+        if (job.release_date != 0 && instance.has_setup_times()) {
             throw std::invalid_argument(
                     FUNC_SIGNATURE + ": "
-                    "release dates are not supported.");
+                    "release dates are not supported with setup times.");
         }
         if (job.processing_times[machine_id] <= 0) {
             throw std::invalid_argument(
@@ -1308,6 +1525,9 @@ std::shared_ptr<const Problem> parallelschedulingsolver::time_indexed::build_pro
         problem.processing_times.push_back(job.processing_times[0]);
         problem.weights.push_back(job.weight);
         problem.due_dates.push_back(job.due_date);
+        problem.release_dates.push_back(job.release_date);
+        if (job.release_date > 0)
+            problem.has_release_dates = true;
         problem.rejection_costs.push_back(job.rejection_cost);
     }
     JobId m = problem.instance_job_ids.size();
@@ -1346,7 +1566,11 @@ std::shared_ptr<const Problem> parallelschedulingsolver::time_indexed::build_pro
     problem.minimum_makespan = (problem.has_rejection_costs)?
         0:
         sum_of_processing_times + setups_min;
-    problem.maximum_makespan = sum_of_processing_times + setups_max;
+    // With release dates, all the jobs are released at the largest one.
+    Time release_date_max = 0;
+    for (Time r: problem.release_dates)
+        release_date_max = (std::max)(release_date_max, r);
+    problem.maximum_makespan = release_date_max + sum_of_processing_times + setups_max;
     return problem_pointer;
 }
 
@@ -1406,6 +1630,9 @@ std::shared_ptr<const Problem> parallelschedulingsolver::time_indexed::build_mac
         problem.processing_times.push_back(job.processing_times[machine_id]);
         problem.weights.push_back(job.weight);
         problem.due_dates.push_back(job.due_date);
+        problem.release_dates.push_back(job.release_date);
+        if (job.release_date > 0)
+            problem.has_release_dates = true;
         // Any job may be processed on another machine: it is optional, and
         // its cost is in the relaxation of the instance.
         problem.rejection_costs.push_back(0);
@@ -1426,15 +1653,21 @@ std::shared_ptr<const Problem> parallelschedulingsolver::time_indexed::build_mac
     Time sum_of_processing_times = 0;
     for (Time p: problem.processing_times)
         sum_of_processing_times += p;
+    Time release_date_max = 0;
+    for (Time r: problem.release_dates)
+        release_date_max = (std::max)(release_date_max, r);
     problem.minimum_makespan = 0;
-    problem.maximum_makespan = sum_of_processing_times + setups_max;
+    problem.maximum_makespan = release_date_max + sum_of_processing_times + setups_max;
 
     // Identical machines: in an optimal schedule minimizing the sum of the
     // completion times among the optimal schedules, the last job j of a
     // machine a can't be moved to the end of another machine b, so
     // C_a <= C_b + q with q = max_j (p_j + largest setup time before j).
     // With L the sum over the jobs of p_j + largest setup time before j,
-    // sum_b C_b <= L, hence C_a <= (L + (m - 1) q) / m.
+    // sum_b C_b <= L, hence C_a <= (L + (m - 1) q) / m. With release dates
+    // (no setup times), all the jobs are released at r_max: a machine has no
+    // idle time after r_max, so sum_b (C_b - r_max) <= L, hence
+    // C_a <= r_max + (L + (m - 1) q) / m (Kramer et al., 2020).
     MachineId m = instance.number_of_machines();
     bool identical = true;
     for (MachineId machine_id_2 = 0; machine_id_2 < m && identical; ++machine_id_2)
@@ -1454,7 +1687,7 @@ std::shared_ptr<const Problem> parallelschedulingsolver::time_indexed::build_mac
         }
         problem.maximum_makespan = (std::min)(
                 problem.maximum_makespan,
-                (total + (m - 1) * q) / m);
+                release_date_max + (total + (m - 1) * q) / m);
     }
     return problem_pointer;
 }
@@ -1471,7 +1704,9 @@ Solution parallelschedulingsolver::time_indexed::build_parallel_solution(
         Time t = 0;
         JobId job_id_prev = -1;
         for (JobId job_id: machine_sequences[machine_id]) {
-            Time start = t + instance.setup_time(machine_id, job_id_prev, job_id);
+            Time start = (std::max)(
+                    t + instance.setup_time(machine_id, job_id_prev, job_id),
+                    instance.job(job_id).release_date);
             solution_builder.append_job_to_machine(machine_id, job_id, start);
             t = start + instance.job(job_id).processing_times[machine_id];
             job_id_prev = job_id;
@@ -1512,8 +1747,9 @@ Solution parallelschedulingsolver::time_indexed::list_schedule(
         for (MachineId machine_id = 0; machine_id < m; ++machine_id) {
             JobId job_id_prev = (machine_sequences[machine_id].empty())?
                 -1: machine_sequences[machine_id].back();
-            Time completion = times[machine_id]
-                + instance.setup_time(machine_id, job_id_prev, job_id)
+            Time completion = (std::max)(
+                    times[machine_id] + instance.setup_time(machine_id, job_id_prev, job_id),
+                    instance.job(job_id).release_date)
                 + instance.job(job_id).processing_times[machine_id];
             if (best_machine_id == -1 || completion < best_completion) {
                 best_machine_id = machine_id;
@@ -1555,8 +1791,13 @@ Solution parallelschedulingsolver::time_indexed::initial_solution(
             {
                 return problem.due_dates[j1] < problem.due_dates[j2];
             });
+    std::vector<JobId> erd = identity;
+    std::stable_sort(erd.begin(), erd.end(), [&problem](JobId j1, JobId j2)
+            {
+                return problem.release_dates[j1] < problem.release_dates[j2];
+            });
     std::vector<Solution> solutions;
-    for (const std::vector<JobId>& sequence: {identity, wspt, edd}) {
+    for (const std::vector<JobId>& sequence: {identity, wspt, edd, erd}) {
         solutions.push_back((problem.machine_subproblem)?
                 list_schedule(instance, sequence):
                 build_solution(instance, problem, sequence));
@@ -1580,7 +1821,9 @@ Solution parallelschedulingsolver::time_indexed::build_solution(
     JobId job_id_prev = -1;
     auto append = [&](JobId job_id)
     {
-        Time start = t + instance.setup_time(0, job_id_prev, job_id);
+        Time start = (std::max)(
+                t + instance.setup_time(0, job_id_prev, job_id),
+                instance.job(job_id).release_date);
         solution_builder.append_job_to_machine(0, job_id, start);
         t = start + instance.job(job_id).processing_times[0];
         job_id_prev = job_id;

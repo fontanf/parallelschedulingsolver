@@ -293,6 +293,13 @@ void TreeSearchIterativeRefinement::run()
                 FUNC_SIGNATURE + ": "
                 "only single machine instances are supported.");
     }
+    for (JobId job_id = 0; job_id < instance_.number_of_jobs(); ++job_id) {
+        if (instance_.job(job_id).release_date != 0) {
+            throw std::invalid_argument(
+                    FUNC_SIGNATURE + ": "
+                    "release dates are not supported.");
+        }
+    }
     network_ = parameters_.network;
     if (network_ == nullptr) {
         network_ = std::make_shared<Network>(

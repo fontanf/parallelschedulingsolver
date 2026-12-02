@@ -129,8 +129,11 @@ TEST(DynamicProgrammingTimeIndexed, UnsupportedInstances)
     EXPECT_THROW(dynamic_programming_time_indexed(parallel, default_parameters()), std::invalid_argument);
     Instance makespan = build_instance(Objective::Makespan, 1, {{{1}}});
     EXPECT_THROW(dynamic_programming_time_indexed(makespan, default_parameters()), std::invalid_argument);
+    // Release dates are supported, but not with modifiers.
     Instance release_dates = build_instance(Objective::TotalTardiness, 1, {{{1}, 1, 1}});
-    EXPECT_THROW(dynamic_programming_time_indexed(release_dates, default_parameters()), std::invalid_argument);
+    DynamicProgrammingTimeIndexedParameters parameters = default_parameters();
+    parameters.all_jobs_in_modifiers = true;
+    EXPECT_THROW(dynamic_programming_time_indexed(release_dates, parameters), std::invalid_argument);
 }
 
 TEST(DynamicProgrammingTimeIndexed, EmptyInstance)

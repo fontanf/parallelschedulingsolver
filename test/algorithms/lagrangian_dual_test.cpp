@@ -7,6 +7,7 @@
 #include "parallelschedulingsolver/instance_builder.hpp"
 
 #include <cmath>
+#include <random>
 
 using namespace parallelschedulingsolver;
 using namespace parallelschedulingsolver::time_indexed;
@@ -25,6 +26,26 @@ std::vector<TestInstancePath> parallel_test_instance_paths()
 {
     return get_test_instance_paths(
             get_path({"test", "algorithms", "lagrangian_dual_parallel_test.txt"}));
+}
+
+/**
+ * Single machine instances with release dates (without setup times), total
+ * (weighted) flow time and total (weighted) tardiness.
+ */
+std::vector<TestInstancePath> release_dates_test_instance_paths()
+{
+    std::vector<TestInstancePath> paths;
+    for (const TestInstancePath& files: get_test_instance_paths(
+                get_path({"test", "algorithms", "brute_force_test.txt"}))) {
+        if (files.instance_path.find("_single_release_dates/") == std::string::npos)
+            continue;
+        if (files.instance_path.find("flow_time") == std::string::npos
+                && files.instance_path.find("tardiness") == std::string::npos) {
+            continue;
+        }
+        paths.push_back(files);
+    }
+    return paths;
 }
 
 /** The two algorithms. */
@@ -72,6 +93,8 @@ Instance with_rejection_costs(const Instance& instance)
             instance_builder.set_job_processing_time(job_id, machine_id, job.processing_times[machine_id]);
         if (job.due_date >= 0)
             instance_builder.set_job_due_date(job_id, job.due_date);
+        if (job.release_date > 0)
+            instance_builder.set_job_release_date(job_id, job.release_date);
         instance_builder.set_job_weight(job_id, job.weight);
         if (job_id % 2 == 0)
             instance_builder.set_job_rejection_cost(job_id, 5 + 23 * job_id);
@@ -100,10 +123,19 @@ GTEST_ALLOW_UNINSTANTIATED_PARAMETERIZED_TEST(ScheduleTest);
 
 TEST(LagrangianDual, UnsupportedInstances)
 {
-    Instance release_dates = build_instance(Objective::TotalTardiness, 2, {{{1, 1}, 1, 1}});
+    InstanceBuilder instance_builder;
+    instance_builder.set_objective(Objective::TotalTardiness);
+    instance_builder.set_number_of_machines(1);
+    instance_builder.add_job();
+    instance_builder.set_job_processing_time(0, 0, 1);
+    instance_builder.set_job_release_date(0, 1);
+    instance_builder.add_job();
+    instance_builder.set_job_processing_time(1, 0, 1);
+    instance_builder.set_setup_time(0, 0, 1, 1);
+    Instance release_dates_setup_times = instance_builder.build();
     Instance makespan = build_instance(Objective::Makespan, 2, {{{1, 1}, 0, 1}});
     for (const auto& algorithm: algorithms()) {
-        EXPECT_THROW(algorithm.second(release_dates, default_parameters()), std::invalid_argument) << algorithm.first;
+        EXPECT_THROW(algorithm.second(release_dates_setup_times, default_parameters()), std::invalid_argument) << algorithm.first;
         EXPECT_THROW(algorithm.second(makespan, default_parameters()), std::invalid_argument) << algorithm.first;
     }
 
@@ -130,6 +162,80 @@ TEST(LagrangianDual, ValidBounds)
             EXPECT_TRUE(output.solution.feasible()) << algorithm.first << " " << files.instance_path;
             EXPECT_LE(output.bound(), files.objective_value) << algorithm.first << " " << files.instance_path;
             EXPECT_GE(output.solution.objective_value(), files.objective_value) << algorithm.first << " " << files.instance_path;
+        }
+    }
+}
+
+TEST(LagrangianDual, ReleaseDates)
+{
+    // Single machine instances with release dates: the bound is at most the
+    // optimal value and the solution is feasible; without reduction, the
+    // Lagrangian bound is at most the optimal value.
+    std::vector<TestInstancePath> paths = release_dates_test_instance_paths();
+    EXPECT_GT(paths.size(), 0);
+    for (const TestInstancePath& files: paths) {
+        const Instance instance = get_instance(files);
+        for (const auto& algorithm: algorithms()) {
+            LagrangianDualOutput output = algorithm.second(instance, default_parameters());
+            EXPECT_TRUE(output.solution.feasible()) << algorithm.first << " " << files.instance_path;
+            EXPECT_LE(output.bound(), files.objective_value) << algorithm.first << " " << files.instance_path;
+            EXPECT_GE(output.solution.objective_value(), files.objective_value) << algorithm.first << " " << files.instance_path;
+
+            LagrangianDualParameters parameters = default_parameters();
+            parameters.upper_bound = 1000000;
+            parameters.reduction = false;
+            LagrangianDualOutput output_weak = algorithm.second(instance, parameters);
+            EXPECT_LE(output_weak.lagrangian_bound, files.objective_value + 1e-6) << algorithm.first << " " << files.instance_path;
+        }
+
+        // With rejection costs (at most 6 jobs).
+        if (instance.number_of_jobs() > 6)
+            continue;
+        Instance instance_rejection = with_rejection_costs(instance);
+        double optimal_value = brute_force_value(instance_rejection);
+        for (const auto& algorithm: algorithms()) {
+            LagrangianDualOutput output = algorithm.second(instance_rejection, default_parameters());
+            EXPECT_TRUE(output.solution.feasible()) << algorithm.first << " " << files.instance_path;
+            EXPECT_LE(output.bound(), optimal_value) << algorithm.first << " " << files.instance_path;
+            EXPECT_GE(output.solution.objective_value(), optimal_value) << algorithm.first << " " << files.instance_path;
+        }
+    }
+}
+
+TEST(LagrangianDual, ParallelMachinesReleaseDates)
+{
+    // Random instances with release dates on 2 or 3 identical machines: the
+    // bound is at most the optimal value (brute force) and the solution is
+    // feasible.
+    std::mt19937_64 generator(0);
+    std::uniform_int_distribution<Time> distribution_p(1, 10);
+    std::uniform_int_distribution<Time> distribution_w(1, 3);
+    for (Counter instance_id = 0; instance_id < 12; ++instance_id) {
+        MachineId m = 2 + instance_id % 2;
+        JobId n = 6;
+        InstanceBuilder instance_builder;
+        instance_builder.set_objective((instance_id / 2 % 2 == 0)?
+                Objective::TotalFlowTime:
+                Objective::TotalTardiness);
+        instance_builder.set_number_of_machines(m);
+        std::uniform_int_distribution<Time> distribution_r(0, 5 * n / m);
+        std::uniform_int_distribution<Time> distribution_d(0, 8 * n / m);
+        for (JobId job_id = 0; job_id < n; ++job_id) {
+            instance_builder.add_job();
+            Time p = distribution_p(generator);
+            for (MachineId machine_id = 0; machine_id < m; ++machine_id)
+                instance_builder.set_job_processing_time(job_id, machine_id, p);
+            instance_builder.set_job_weight(job_id, distribution_w(generator));
+            instance_builder.set_job_release_date(job_id, distribution_r(generator));
+            instance_builder.set_job_due_date(job_id, distribution_d(generator));
+        }
+        Instance instance = instance_builder.build();
+        double optimal_value = brute_force_value(instance);
+        for (const auto& algorithm: algorithms()) {
+            LagrangianDualOutput output = algorithm.second(instance, default_parameters());
+            EXPECT_TRUE(output.solution.feasible()) << algorithm.first << " " << instance_id;
+            EXPECT_LE(output.bound(), optimal_value) << algorithm.first << " " << instance_id;
+            EXPECT_GE(output.solution.objective_value(), optimal_value) << algorithm.first << " " << instance_id;
         }
     }
 }

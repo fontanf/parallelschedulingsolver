@@ -51,21 +51,35 @@ const ColumnInfo& column_info(const cgs::Column& column)
 }
 
 /**
- * Call f(i, j, t) for each arc of a path: from job i completed at t to job j;
- * i is the source (n) at t = 0 for the first job, j the sink (n) for the last
- * job.
+ * Call f(i, j, t) for each arc of a path: from job i completed at t to job j
+ * started at t; i is the source (n) for the first job, j the sink (n) for
+ * the last job. An idle time between job i completed at t and job j started
+ * at s > t (release dates) is an arc from i to the sink at t followed by an
+ * arc from the source to j at s (see time_indexed::ArcCosts).
  */
 template <typename F>
 void for_each_arc(
         const ColumnInfo& info,
+        const std::vector<Time>& processing_times,
         JobId n,
         F f)
 {
     if (info.jobs.empty())
         return;
-    f(n, info.jobs[0], (Time)0);
-    for (size_t pos = 0; pos + 1 < info.jobs.size(); ++pos)
-        f(info.jobs[pos], info.jobs[pos + 1], info.completion_times[pos]);
+    Time t = 0;
+    for (size_t pos = 0; pos < info.jobs.size(); ++pos) {
+        JobId job_id = info.jobs[pos];
+        JobId job_id_prev = (pos == 0)? n: info.jobs[pos - 1];
+        Time start = info.completion_times[pos] - processing_times[job_id];
+        if (start > t) {
+            if (job_id_prev != n)
+                f(job_id_prev, n, t);
+            f(n, job_id, start);
+        } else {
+            f(job_id_prev, job_id, t);
+        }
+        t = info.completion_times[pos];
+    }
     f(info.jobs.back(), n, info.completion_times.back());
 }
 
@@ -164,6 +178,7 @@ const ArcCut& arc_cut(const cgs::Cut& cut)
 double cut_coefficient(
         const ArcCut& cut,
         const cgs::Column& column,
+        const std::vector<Time>& processing_times,
         JobId n)
 {
     if (column.extra == nullptr)
@@ -172,7 +187,7 @@ double cut_coefficient(
     if (info.group_id == -1)
         return 0;
     double coefficient = 0;
-    for_each_arc(info, n, [&](JobId i, JobId j, Time q)
+    for_each_arc(info, processing_times, n, [&](JobId i, JobId j, Time q)
     {
         coefficient += cut.coefficient(i, j, q, n);
     });
@@ -689,10 +704,20 @@ public:
     std::vector<std::shared_ptr<const cgs::Cut>> separate_arc_cuts(
             const cgs::Solution& solution);
 
-    /** Column of a path of the network of a group. */
+    /** Processing times of the jobs on the machines of a group. */
+    const std::vector<Time>& processing_times(Counter group_id) const
+    {
+        return networks_[group_id]->problem().processing_times;
+    }
+
+    /**
+     * Column of a path of the network of a group, with the completion times
+     * of its jobs (empty: each job started as early as possible).
+     */
     std::shared_ptr<const cgs::Column> column(
             Counter group_id,
-            const std::vector<JobId>& path) const;
+            const std::vector<JobId>& path,
+            const std::vector<Time>& completion_times = {}) const;
 
     /**
      * Mass of the relaxation solution of a node for each job: its rejection,
@@ -813,7 +838,11 @@ cgs::PricingSolver::PricingOutput PricingSolver::solve_pricing(
         network.compute_forward_labels(multipliers);
         double length = network.shortest_path_length(Direction::Forward, multipliers);
         lengths[group_id] = length;
-        std::vector<JobId> path = network.shortest_path(Direction::Forward, multipliers);
+        std::vector<Time> completion_times;
+        std::vector<JobId> path = network.shortest_path(
+                Direction::Forward,
+                multipliers,
+                &completion_times);
         double reduced_cost = length - duals[n + group_id];
         MachineId multiplicity = branch_and_price_.multiplicity(group_id);
         output.overcost += multiplicity * reduced_cost;
@@ -823,7 +852,7 @@ cgs::PricingSolver::PricingOutput PricingSolver::solve_pricing(
         // The empty path (an idle machine) is a column too: the machine rows
         // are equalities, and the bound includes it.
         if (reduced_cost < -TOLERANCE)
-            output.columns.push_back(branch_and_price_.column(group_id, path));
+            output.columns.push_back(branch_and_price_.column(group_id, path, completion_times));
     }
     if (!solve_feasibility) {
         branch_and_price_.fix_arcs(
@@ -913,9 +942,11 @@ cgs::Value PricingSolver::coefficient(
         const cgs::Cut& cut,
         const cgs::Column& column) const
 {
+    // The cuts are only separated with a single group of machines.
     return cut_coefficient(
             arc_cut(cut),
             column,
+            branch_and_price_.processing_times(0),
             branch_and_price_.number_of_jobs());
 }
 
@@ -1185,7 +1216,7 @@ std::vector<std::shared_ptr<const cgs::Cut>> BranchAndPrice::separate_arc_cuts(
             continue;
         for (size_t pos = 0; pos < info.jobs.size(); ++pos)
             average_completion_times[info.jobs[pos]] += p.second * info.completion_times[pos];
-        for_each_arc(info, n, [&](JobId i, JobId j, Time q)
+        for_each_arc(info, problem.processing_times, n, [&](JobId i, JobId j, Time q)
         {
             support_arcs.push_back({i, j, q, p.second});
             if (i < n && j < n) {
@@ -1630,23 +1661,24 @@ std::vector<std::shared_ptr<const cgs::Cut>> BranchAndPrice::separate_arc_cuts(
 
 std::shared_ptr<const cgs::Column> BranchAndPrice::column(
         Counter group_id,
-        const std::vector<JobId>& path) const
+        const std::vector<JobId>& path,
+        const std::vector<Time>& completion_times) const
 {
     JobId n = number_of_jobs();
     const Problem& problem = networks_[group_id]->problem();
     auto info = std::make_shared<ColumnInfo>();
     info->group_id = group_id;
     info->jobs = path;
-    Time t = 0;
-    for (JobId job_id: path) {
-        t += problem.processing_times[job_id];
-        info->completion_times.push_back(t);
-    }
+    info->completion_times = (completion_times.empty())?
+        problem.completion_times(path):
+        completion_times;
     std::vector<double> occurrences(n, 0);
     for (JobId job_id: path)
         occurrences[job_id] += 1;
     auto column = std::make_shared<cgs::Column>();
-    column->objective_coefficient = problem.sequence_cost(path);
+    column->objective_coefficient = 0;
+    for (size_t pos = 0; pos < path.size(); ++pos)
+        column->objective_coefficient += problem.cost(path[pos], info->completion_times[pos]);
     for (JobId job_id = 0; job_id < n; ++job_id)
         if (occurrences[job_id] != 0)
             column->elements.push_back({job_id, occurrences[job_id]});

@@ -15,11 +15,13 @@ Complexity: $O(n \log n + n m)$.
 
 ## Supported problems
 
-* $R_m \mid r_j \mid C_{\max}$
-* $R_m \mid r_j \mid L_{\max}$
-* $R_m \mid r_j \mid \sum w_j C_j$
-* $R_m \mid r_j \mid \sum w_j T_j$
-* $R_m \mid r_j \mid \sum w_j U_j$
+* $R_m \mid r_j \mid C_{\max}$: heuristic
+* $R_m \mid r_j \mid L_{\max}$: heuristic
+  * $1 \mid\mid L_{\max}$: exact
+  * $P_m \mid p_j = p \mid L_{\max}$: exact
+* $R_m \mid r_j \mid \sum w_j C_j$: heuristic
+* $R_m \mid r_j \mid \sum w_j T_j$: heuristic
+* $R_m \mid r_j \mid \sum w_j U_j$: heuristic
 
 The solution is always feasible. The algorithm targets due-date objectives and ignores weights.
 

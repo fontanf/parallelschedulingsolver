@@ -18,11 +18,12 @@ Complexity: $O(n^3 m)$ (Hungarian algorithm on an $n \times nm$ matrix).
 
 ## Supported problems
 
-* $R_m \mid r_j \mid C_{\max}$
-* $R_m \mid r_j \mid L_{\max}$
-* $R_m \mid r_j \mid \sum w_j C_j$
-* $R_m \mid r_j \mid \sum w_j T_j$
-* $R_m \mid r_j \mid \sum w_j U_j$
+* $R_m \mid r_j \mid C_{\max}$: heuristic
+* $R_m \mid r_j \mid L_{\max}$: heuristic
+* $R_m \mid r_j \mid \sum w_j C_j$: heuristic
+  * $R_m \mid\mid \sum C_j$: exact
+* $R_m \mid r_j \mid \sum w_j T_j$: heuristic
+* $R_m \mid r_j \mid \sum w_j U_j$: heuristic
 
 The solution is always feasible. Weights and release dates are ignored when building the assignment: jobs still start no earlier than their release date, but the solution is not optimal for them.
 

@@ -6,8 +6,8 @@ Two algorithms for the Lagrangian dual of the time-indexed formulation: the cons
 
 ## Supported problems
 
-* $R_m \mid s_{ijk}, \mathit{rej} \mid \sum w_j C_j$
-* $R_m \mid s_{ijk}, \mathit{rej} \mid \sum w_j T_j$
+* $R_m \mid s_{ijk}, \mathit{rej} \mid \sum w_j C_j$: lower bound
+* $R_m \mid s_{ijk}, \mathit{rej} \mid \sum w_j T_j$: lower bound
 
 $\mathit{rej}$: rejection costs (a job may be rejected, its rejection cost being added to the objective). On a single machine, those of the [time-indexed dynamic programming](dynamic_programming_time_indexed.md).
 

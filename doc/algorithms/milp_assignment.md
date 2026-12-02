@@ -6,8 +6,8 @@ Requires an MILP solver: build with `-DPARALLELSCHEDULINGSOLVER_USE_HIGHS=ON` (d
 
 ## Supported problems
 
-* $R_m \mid r_j \mid C_{\max}$
-* $R_m \mid\mid L_{\max}$
+* $R_m \mid r_j \mid C_{\max}$: exact
+* $R_m \mid\mid L_{\max}$: exact
 
 The algorithm throws an exception on the other objectives, and on the maximum lateness with release dates.
 

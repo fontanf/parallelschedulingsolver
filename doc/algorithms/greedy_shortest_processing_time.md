@@ -13,11 +13,14 @@ Complexity: $O(n \log n + n m)$.
 
 ## Supported problems
 
-* $R_m \mid r_j \mid C_{\max}$
-* $R_m \mid r_j \mid L_{\max}$
-* $R_m \mid r_j \mid \sum w_j C_j$
-* $R_m \mid r_j \mid \sum w_j T_j$
-* $R_m \mid r_j \mid \sum w_j U_j$
+* $R_m \mid r_j \mid C_{\max}$: heuristic
+* $R_m \mid r_j \mid L_{\max}$: heuristic
+* $R_m \mid r_j \mid \sum w_j C_j$: heuristic
+  * $P_m \mid\mid \sum w_j C_j$: $\frac{1 + \sqrt{2}}{2}$-approximation
+  * $P_m \mid\mid \sum C_j$: exact
+  * $1 \mid\mid \sum w_j C_j$: exact
+* $R_m \mid r_j \mid \sum w_j T_j$: heuristic
+* $R_m \mid r_j \mid \sum w_j U_j$: heuristic
 
 The solution is always feasible. The algorithm targets the total (weighted) flow time and ignores due dates.
 

@@ -6,7 +6,7 @@ Exact algorithm of Tanaka and Araki (2008) for $P \mid\mid \sum T_j$: a depth-fi
 
 ## Supported problems
 
-* $P_m \mid\mid \sum T_j$
+* $P_m \mid\mid \sum T_j$: exact
 
 All the weights must be equal to 1. A job without due date is never tardy.
 

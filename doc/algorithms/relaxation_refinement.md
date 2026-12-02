@@ -6,8 +6,8 @@ With fixed Lagrangian multipliers, the relaxation (LR2) of the [time-indexed dyn
 
 ## Supported problems
 
-* $1 \mid s_{ij}, \mathit{rej} \mid \sum w_j C_j$
-* $1 \mid s_{ij}, \mathit{rej} \mid \sum w_j T_j$
+* $1 \mid s_{ij}, \mathit{rej} \mid \sum w_j C_j$: lower bound (exact without early termination)
+* $1 \mid s_{ij}, \mathit{rej} \mid \sum w_j T_j$: lower bound (exact without early termination)
 
 $\mathit{rej}$: rejection costs (a job may be rejected, its rejection cost being added to the objective). Those of the time-indexed dynamic programming.
 

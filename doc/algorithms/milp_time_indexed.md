@@ -6,11 +6,11 @@ Requires an MILP solver: build with `-DPARALLELSCHEDULINGSOLVER_USE_HIGHS=ON` (d
 
 ## Supported problems
 
-* $R_m \mid r_j \mid C_{\max}$
-* $R_m \mid r_j \mid L_{\max}$
-* $R_m \mid r_j \mid \sum w_j C_j$
-* $R_m \mid r_j \mid \sum w_j T_j$
-* $R_m \mid r_j \mid \sum w_j U_j$
+* $R_m \mid r_j \mid C_{\max}$: exact
+* $R_m \mid r_j \mid L_{\max}$: exact
+* $R_m \mid r_j \mid \sum w_j C_j$: exact
+* $R_m \mid r_j \mid \sum w_j T_j$: exact
+* $R_m \mid r_j \mid \sum w_j U_j$: exact
 
 ## Principle
 

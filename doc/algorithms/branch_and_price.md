@@ -6,8 +6,8 @@ Exact algorithm for parallel machines: the master problem of the [column generat
 
 ## Supported problems
 
-* $R_m \mid \mathit{rej} \mid \sum w_j C_j$
-* $R_m \mid \mathit{rej} \mid \sum w_j T_j$
+* $R_m \mid \mathit{rej} \mid \sum w_j C_j$: exact
+* $R_m \mid \mathit{rej} \mid \sum w_j T_j$: exact
 
 $\mathit{rej}$: rejection costs (a job may be rejected, its rejection cost being added to the objective). Without setup times (see [Setup times](#setup-times)) nor release dates.
 

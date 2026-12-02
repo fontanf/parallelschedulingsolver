@@ -70,11 +70,6 @@ $1 \mid \mid C_{\max}$
 * [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
 * [Assignment MILP](doc/milp_assignment.md) `--algorithm milp-assignment` (exact)
 
-$1 \mid r_j \mid C_{\max}$
-* [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
-* [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
-* [Assignment MILP](doc/milp_assignment.md) `--algorithm milp-assignment` (exact)
-
 #### Objective total flow time
 
 $1 \mid \mid \sum C_j$
@@ -82,22 +77,32 @@ $1 \mid \mid \sum C_j$
 * [Assignment](doc/assignment_total_flow_time.md) `--algorithm assignment-total-flow-time` (optimal)
 * [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
 * [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
-* [Local search](doc/local_search.md) `--algorithm local-search`
-
-$1 \mid r_j \mid \sum C_j$
-* [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
-* [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
+* [Successive sublimation dynamic programming](doc/successive_sublimation_dynamic_programming.md) `--algorithm successive-sublimation-dynamic-programming` (exact)
+* [Dynamic programming on the time-indexed network](doc/dynamic_programming_time_indexed.md) `--algorithm dynamic-programming-time-indexed` (exact with `--all-jobs-in-modifiers 1`, small instances)
+* [Lagrangian relaxation](doc/lagrangian_dual.md) `--algorithm lagrangian-relaxation` and [column generation](doc/lagrangian_dual.md) `--algorithm column-generation` (lower bounds)
+* [Relaxation refinement](doc/relaxation_refinement.md) `--algorithm relaxation-refinement` (lower bounds, exact without early termination)
+* [Tree search with iterative refinement](doc/tree_search_iterative_refinement.md) `--algorithm tree-search-iterative-refinement` (exact)
+* [Branch-and-price](doc/branch_and_price.md) `--algorithm branch-and-price` (exact)
 * [Local search](doc/local_search.md) `--algorithm local-search`
 
 $1 \mid \mid \sum w_j C_j$
 * [Greedy WSPT](doc/greedy_shortest_processing_time.md) `--algorithm greedy-shortest-processing-time` (optimal)
 * [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
 * [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
+* [Successive sublimation dynamic programming](doc/successive_sublimation_dynamic_programming.md) `--algorithm successive-sublimation-dynamic-programming` (exact)
+* [Dynamic programming on the time-indexed network](doc/dynamic_programming_time_indexed.md) `--algorithm dynamic-programming-time-indexed` (exact with `--all-jobs-in-modifiers 1`, small instances)
+* [Lagrangian relaxation](doc/lagrangian_dual.md) `--algorithm lagrangian-relaxation` and [column generation](doc/lagrangian_dual.md) `--algorithm column-generation` (lower bounds)
+* [Relaxation refinement](doc/relaxation_refinement.md) `--algorithm relaxation-refinement` (lower bounds, exact without early termination)
+* [Tree search with iterative refinement](doc/tree_search_iterative_refinement.md) `--algorithm tree-search-iterative-refinement` (exact)
+* [Branch-and-price](doc/branch_and_price.md) `--algorithm branch-and-price` (exact)
 * [Local search](doc/local_search.md) `--algorithm local-search`
 
-$1 \mid r_j \mid \sum w_j C_j$
-* [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
-* [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
+$1 \mid s_{ij} \mid \sum w_j C_j$
+* [Successive sublimation dynamic programming](doc/successive_sublimation_dynamic_programming.md) `--algorithm successive-sublimation-dynamic-programming` (exact)
+* [Dynamic programming on the time-indexed network](doc/dynamic_programming_time_indexed.md) `--algorithm dynamic-programming-time-indexed` (exact with `--all-jobs-in-modifiers 1`, small instances)
+* [Lagrangian relaxation](doc/lagrangian_dual.md) `--algorithm lagrangian-relaxation` and [column generation](doc/lagrangian_dual.md) `--algorithm column-generation` (lower bounds)
+* [Relaxation refinement](doc/relaxation_refinement.md) `--algorithm relaxation-refinement` (lower bounds, exact without early termination)
+* [Tree search with iterative refinement](doc/tree_search_iterative_refinement.md) `--algorithm tree-search-iterative-refinement` (exact)
 * [Local search](doc/local_search.md) `--algorithm local-search`
 
 #### Objective total tardiness
@@ -113,11 +118,7 @@ $1 \mid \mid \sum T_j$
 * [Lagrangian relaxation](doc/lagrangian_dual.md) `--algorithm lagrangian-relaxation` and [column generation](doc/lagrangian_dual.md) `--algorithm column-generation` (lower bounds)
 * [Relaxation refinement](doc/relaxation_refinement.md) `--algorithm relaxation-refinement` (lower bounds, exact without early termination)
 * [Tree search with iterative refinement](doc/tree_search_iterative_refinement.md) `--algorithm tree-search-iterative-refinement` (exact)
-* [Local search](doc/local_search.md) `--algorithm local-search`
-
-$1 \mid r_j \mid \sum T_j$
-* [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
-* [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
+* [Branch-and-price](doc/branch_and_price.md) `--algorithm branch-and-price` (exact)
 * [Local search](doc/local_search.md) `--algorithm local-search`
 
 $1 \mid \mid \sum w_j T_j$
@@ -129,11 +130,15 @@ $1 \mid \mid \sum w_j T_j$
 * [Lagrangian relaxation](doc/lagrangian_dual.md) `--algorithm lagrangian-relaxation` and [column generation](doc/lagrangian_dual.md) `--algorithm column-generation` (lower bounds)
 * [Relaxation refinement](doc/relaxation_refinement.md) `--algorithm relaxation-refinement` (lower bounds, exact without early termination)
 * [Tree search with iterative refinement](doc/tree_search_iterative_refinement.md) `--algorithm tree-search-iterative-refinement` (exact)
+* [Branch-and-price](doc/branch_and_price.md) `--algorithm branch-and-price` (exact)
 * [Local search](doc/local_search.md) `--algorithm local-search`
 
-$1 \mid r_j \mid \sum w_j T_j$
-* [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
-* [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
+$1 \mid s_{ij} \mid \sum w_j T_j$
+* [Successive sublimation dynamic programming](doc/successive_sublimation_dynamic_programming.md) `--algorithm successive-sublimation-dynamic-programming` (exact)
+* [Dynamic programming on the time-indexed network](doc/dynamic_programming_time_indexed.md) `--algorithm dynamic-programming-time-indexed` (exact with `--all-jobs-in-modifiers 1`, small instances)
+* [Lagrangian relaxation](doc/lagrangian_dual.md) `--algorithm lagrangian-relaxation` and [column generation](doc/lagrangian_dual.md) `--algorithm column-generation` (lower bounds)
+* [Relaxation refinement](doc/relaxation_refinement.md) `--algorithm relaxation-refinement` (lower bounds, exact without early termination)
+* [Tree search with iterative refinement](doc/tree_search_iterative_refinement.md) `--algorithm tree-search-iterative-refinement` (exact)
 * [Local search](doc/local_search.md) `--algorithm local-search`
 
 #### Objective maximum lateness
@@ -144,10 +149,6 @@ $1 \mid \mid L_{\max}$
 * [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
 * [Assignment MILP](doc/milp_assignment.md) `--algorithm milp-assignment` (exact)
 
-$1 \mid r_j \mid L_{\max}$
-* [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
-* [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
-
 #### Objective throughput
 
 $1 \mid \mid \sum U_j$
@@ -156,16 +157,8 @@ $1 \mid \mid \sum U_j$
 * [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
 * [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
 
-$1 \mid r_j \mid \sum U_j$
-* [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
-* [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
-
 $1 \mid \mid \sum w_j U_j$
 * [Moore-Hodgson](doc/moore_hodgson.md) `--algorithm moore-hodgson`
-* [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
-* [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
-
-$1 \mid r_j \mid \sum w_j U_j$
 * [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
 * [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
 
@@ -179,11 +172,6 @@ $P_m \mid \mid C_{\max}$
 * [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
 * [Assignment MILP](doc/milp_assignment.md) `--algorithm milp-assignment` (exact)
 
-$P_m \mid r_j \mid C_{\max}$
-* [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
-* [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
-* [Assignment MILP](doc/milp_assignment.md) `--algorithm milp-assignment` (exact)
-
 #### Objective total flow time
 
 $P_m \mid \mid \sum C_j$
@@ -192,11 +180,7 @@ $P_m \mid \mid \sum C_j$
 * [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
 * [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
 * [Lagrangian relaxation](doc/lagrangian_dual.md) `--algorithm lagrangian-relaxation` and [column generation](doc/lagrangian_dual.md) `--algorithm column-generation` (lower bounds)
-* [Local search](doc/local_search.md) `--algorithm local-search`
-
-$P_m \mid r_j \mid \sum C_j$
-* [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
-* [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
+* [Branch-and-price](doc/branch_and_price.md) `--algorithm branch-and-price` (exact)
 * [Local search](doc/local_search.md) `--algorithm local-search`
 
 $P_m \mid \mid \sum w_j C_j$
@@ -204,11 +188,7 @@ $P_m \mid \mid \sum w_j C_j$
 * [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
 * [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
 * [Lagrangian relaxation](doc/lagrangian_dual.md) `--algorithm lagrangian-relaxation` and [column generation](doc/lagrangian_dual.md) `--algorithm column-generation` (lower bounds)
-* [Local search](doc/local_search.md) `--algorithm local-search`
-
-$P_m \mid r_j \mid \sum w_j C_j$
-* [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
-* [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
+* [Branch-and-price](doc/branch_and_price.md) `--algorithm branch-and-price` (exact)
 * [Local search](doc/local_search.md) `--algorithm local-search`
 
 #### Objective total tardiness
@@ -218,17 +198,7 @@ $P_m \mid \mid \sum T_j$
 * [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
 * [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
 * [Lagrangian relaxation](doc/lagrangian_dual.md) `--algorithm lagrangian-relaxation` and [column generation](doc/lagrangian_dual.md) `--algorithm column-generation` (lower bounds)
-* [Local search](doc/local_search.md) `--algorithm local-search`
-
-$P_m \mid \mid \sum w_j T_j$
-* [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
-* [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
-* [Lagrangian relaxation](doc/lagrangian_dual.md) `--algorithm lagrangian-relaxation` and [column generation](doc/lagrangian_dual.md) `--algorithm column-generation` (lower bounds)
-* [Local search](doc/local_search.md) `--algorithm local-search`
-
-$P_m \mid r_j \mid \sum w_j T_j$
-* [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
-* [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
+* [Branch-and-price](doc/branch_and_price.md) `--algorithm branch-and-price` (exact)
 * [Local search](doc/local_search.md) `--algorithm local-search`
 
 #### Objective maximum lateness
@@ -238,20 +208,6 @@ $P_m \mid \mid L_{\max}$
 * [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
 * [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
 * [Assignment MILP](doc/milp_assignment.md) `--algorithm milp-assignment` (exact)
-
-$P_m \mid r_j \mid L_{\max}$
-* [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
-* [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
-
-#### Objective throughput
-
-$P_m \mid \mid \sum w_j U_j$
-* [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
-* [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
-
-$P_m \mid r_j \mid \sum w_j U_j$
-* [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
-* [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
 
 ### Unrelated parallel machines
 
@@ -271,16 +227,12 @@ $R_m \mid r_j \mid C_{\max}$
 #### Objective total flow time
 
 $R_m \mid \mid \sum C_j$
-* [Assignment](doc/assignment_total_flow_time.md) `--algorithm assignment-total-flow-time` (optimal)
 * [Greedy WSPT](doc/greedy_shortest_processing_time.md) `--algorithm greedy-shortest-processing-time`
+* [Assignment](doc/assignment_total_flow_time.md) `--algorithm assignment-total-flow-time` (optimal)
 * [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
 * [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
 * [Lagrangian relaxation](doc/lagrangian_dual.md) `--algorithm lagrangian-relaxation` and [column generation](doc/lagrangian_dual.md) `--algorithm column-generation` (lower bounds)
-* [Local search](doc/local_search.md) `--algorithm local-search`
-
-$R_m \mid r_j \mid \sum C_j$
-* [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
-* [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
+* [Branch-and-price](doc/branch_and_price.md) `--algorithm branch-and-price` (exact)
 * [Local search](doc/local_search.md) `--algorithm local-search`
 
 $R_m \mid \mid \sum w_j C_j$
@@ -288,11 +240,19 @@ $R_m \mid \mid \sum w_j C_j$
 * [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
 * [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
 * [Lagrangian relaxation](doc/lagrangian_dual.md) `--algorithm lagrangian-relaxation` and [column generation](doc/lagrangian_dual.md) `--algorithm column-generation` (lower bounds)
+* [Branch-and-price](doc/branch_and_price.md) `--algorithm branch-and-price` (exact)
 * [Local search](doc/local_search.md) `--algorithm local-search`
 
 $R_m \mid r_j \mid \sum w_j C_j$
 * [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
 * [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
+* [Local search](doc/local_search.md) `--algorithm local-search`
+
+$R_m \mid s_{ijk} \mid \sum w_j C_j$
+* [Lagrangian relaxation](doc/lagrangian_dual.md) `--algorithm lagrangian-relaxation` and [column generation](doc/lagrangian_dual.md) `--algorithm column-generation` (lower bounds)
+* [Local search](doc/local_search.md) `--algorithm local-search`
+
+$R_m \mid r_j, s_{ijk} \mid \sum w_j C_j$
 * [Local search](doc/local_search.md) `--algorithm local-search`
 
 #### Objective total tardiness
@@ -301,11 +261,19 @@ $R_m \mid \mid \sum w_j T_j$
 * [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
 * [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
 * [Lagrangian relaxation](doc/lagrangian_dual.md) `--algorithm lagrangian-relaxation` and [column generation](doc/lagrangian_dual.md) `--algorithm column-generation` (lower bounds)
+* [Branch-and-price](doc/branch_and_price.md) `--algorithm branch-and-price` (exact)
 * [Local search](doc/local_search.md) `--algorithm local-search`
 
 $R_m \mid r_j \mid \sum w_j T_j$
 * [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
 * [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
+* [Local search](doc/local_search.md) `--algorithm local-search`
+
+$R_m \mid s_{ijk} \mid \sum w_j T_j$
+* [Lagrangian relaxation](doc/lagrangian_dual.md) `--algorithm lagrangian-relaxation` and [column generation](doc/lagrangian_dual.md) `--algorithm column-generation` (lower bounds)
+* [Local search](doc/local_search.md) `--algorithm local-search`
+
+$R_m \mid r_j, s_{ijk} \mid \sum w_j T_j$
 * [Local search](doc/local_search.md) `--algorithm local-search`
 
 #### Objective maximum lateness
@@ -322,45 +290,9 @@ $R_m \mid r_j \mid L_{\max}$
 
 #### Objective throughput
 
-$R_m \mid \mid \sum w_j U_j$
-* [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
-* [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
-
 $R_m \mid r_j \mid \sum w_j U_j$
 * [Time-indexed MILP](doc/milp_time_indexed.md) `--algorithm milp-time-indexed` (exact)
 * [Positional MILP](doc/milp_positional.md) `--algorithm milp-positional` (exact)
-
-### Sequence-dependent setup times
-
-#### Objective total flow time
-
-$1 \mid s_{ij} \mid \sum w_j C_j$
-* [Successive sublimation dynamic programming](doc/successive_sublimation_dynamic_programming.md) `--algorithm successive-sublimation-dynamic-programming` (exact)
-* [Dynamic programming on the time-indexed network](doc/dynamic_programming_time_indexed.md) `--algorithm dynamic-programming-time-indexed` (exact with `--all-jobs-in-modifiers 1`, small instances)
-* [Lagrangian relaxation](doc/lagrangian_dual.md) `--algorithm lagrangian-relaxation` and [column generation](doc/lagrangian_dual.md) `--algorithm column-generation` (lower bounds)
-* [Relaxation refinement](doc/relaxation_refinement.md) `--algorithm relaxation-refinement` (lower bounds, exact without early termination)
-* [Tree search with iterative refinement](doc/tree_search_iterative_refinement.md) `--algorithm tree-search-iterative-refinement` (exact)
-
-$P \mid s_{ij} \mid \sum w_j C_j$, $R \mid s_{ijk} \mid \sum w_j C_j$
-* [Lagrangian relaxation](doc/lagrangian_dual.md) `--algorithm lagrangian-relaxation` and [column generation](doc/lagrangian_dual.md) `--algorithm column-generation` (lower bounds)
-
-$1 \mid s_{ij} \mid \sum w_j C_j$, $P \mid s_{ij} \mid \sum w_j C_j$, $R \mid s_{ijk} \mid \sum w_j C_j$, with or without release dates
-* [Local search](doc/local_search.md) `--algorithm local-search`
-
-#### Objective total tardiness
-
-$1 \mid s_{ij} \mid \sum w_j T_j$
-* [Successive sublimation dynamic programming](doc/successive_sublimation_dynamic_programming.md) `--algorithm successive-sublimation-dynamic-programming` (exact)
-* [Dynamic programming on the time-indexed network](doc/dynamic_programming_time_indexed.md) `--algorithm dynamic-programming-time-indexed` (exact with `--all-jobs-in-modifiers 1`, small instances)
-* [Lagrangian relaxation](doc/lagrangian_dual.md) `--algorithm lagrangian-relaxation` and [column generation](doc/lagrangian_dual.md) `--algorithm column-generation` (lower bounds)
-* [Relaxation refinement](doc/relaxation_refinement.md) `--algorithm relaxation-refinement` (lower bounds, exact without early termination)
-* [Tree search with iterative refinement](doc/tree_search_iterative_refinement.md) `--algorithm tree-search-iterative-refinement` (exact)
-
-$P \mid s_{ij} \mid \sum w_j T_j$, $R \mid s_{ijk} \mid \sum w_j T_j$
-* [Lagrangian relaxation](doc/lagrangian_dual.md) `--algorithm lagrangian-relaxation` and [column generation](doc/lagrangian_dual.md) `--algorithm column-generation` (lower bounds)
-
-$1 \mid s_{ij} \mid \sum w_j T_j$, $P \mid s_{ij} \mid \sum w_j T_j$, $R \mid s_{ijk} \mid \sum w_j T_j$, with or without release dates
-* [Local search](doc/local_search.md) `--algorithm local-search`
 
 ## Tests
 

@@ -5,6 +5,7 @@
 #include "optimizationtools/utils/utils.hpp"
 
 #include <cstdint>
+#include <limits>
 #include <vector>
 #include <iostream>
 
@@ -125,6 +126,46 @@ public:
     /** Return true if some jobs can be rejected (have a rejection cost). */
     bool has_rejection_costs() const { return has_rejection_costs_; }
 
+    /*
+     * Cutoffs: for each objective, only the solutions strictly better are of
+     * interest, for example with the optimal value, to prove its optimality
+     * with a dual algorithm. The largest value of 'Time' (the smallest one
+     * for the throughput, which is maximized) if none.
+     */
+
+    /** Get the cutoff of the makespan. */
+    Time makespan_cutoff() const { return makespan_cutoff_; }
+
+    /** Get the cutoff of the total flow time. */
+    Time total_flow_time_cutoff() const { return total_flow_time_cutoff_; }
+
+    /** Get the cutoff of the total tardiness. */
+    Time total_tardiness_cutoff() const { return total_tardiness_cutoff_; }
+
+    /** Get the cutoff of the maximum lateness. */
+    Time maximum_lateness_cutoff() const { return maximum_lateness_cutoff_; }
+
+    /** Get the cutoff of the throughput. */
+    Time throughput_cutoff() const { return throughput_cutoff_; }
+
+    /** Get the cutoff of the objective of the instance. */
+    Time cutoff() const
+    {
+        switch (objective_) {
+        case Objective::Makespan:
+            return makespan_cutoff_;
+        case Objective::TotalFlowTime:
+            return total_flow_time_cutoff_;
+        case Objective::TotalTardiness:
+            return total_tardiness_cutoff_;
+        case Objective::MaximumLateness:
+            return maximum_lateness_cutoff_;
+        case Objective::Throughput:
+            return throughput_cutoff_;
+        }
+        return makespan_cutoff_;
+    }
+
     /**
      * Get the setup time when job_id_2 is processed right after job_id_1 on a
      * machine; job_id_1 = -1 if job_id_2 is the first job of the machine.
@@ -184,6 +225,21 @@ private:
 
     /** True if some jobs can be rejected. */
     bool has_rejection_costs_ = false;
+
+    /** Cutoff of the makespan. */
+    Time makespan_cutoff_ = std::numeric_limits<Time>::max();
+
+    /** Cutoff of the total flow time. */
+    Time total_flow_time_cutoff_ = std::numeric_limits<Time>::max();
+
+    /** Cutoff of the total tardiness. */
+    Time total_tardiness_cutoff_ = std::numeric_limits<Time>::max();
+
+    /** Cutoff of the maximum lateness. */
+    Time maximum_lateness_cutoff_ = std::numeric_limits<Time>::max();
+
+    /** Cutoff of the throughput. */
+    Time throughput_cutoff_ = std::numeric_limits<Time>::min();
 
     friend class InstanceBuilder;
 

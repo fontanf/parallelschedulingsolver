@@ -131,6 +131,16 @@ std::ostream& Instance::format(
             << "Setup times:                 " << this->has_setup_times() << std::endl
             << "Rejection costs:             " << this->has_rejection_costs() << std::endl
             ;
+        if (this->makespan_cutoff() != std::numeric_limits<Time>::max())
+            os << "Makespan cutoff:             " << this->makespan_cutoff() << std::endl;
+        if (this->total_flow_time_cutoff() != std::numeric_limits<Time>::max())
+            os << "Total flow time cutoff:      " << this->total_flow_time_cutoff() << std::endl;
+        if (this->total_tardiness_cutoff() != std::numeric_limits<Time>::max())
+            os << "Total tardiness cutoff:      " << this->total_tardiness_cutoff() << std::endl;
+        if (this->maximum_lateness_cutoff() != std::numeric_limits<Time>::max())
+            os << "Maximum lateness cutoff:     " << this->maximum_lateness_cutoff() << std::endl;
+        if (this->throughput_cutoff() != std::numeric_limits<Time>::min())
+            os << "Throughput cutoff:           " << this->throughput_cutoff() << std::endl;
     }
 
     if (verbosity_level >= 2) {

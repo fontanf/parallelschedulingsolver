@@ -21,6 +21,25 @@ public:
     /** Set the objective. */
     void set_objective(Objective objective) { instance_.objective_ = objective; }
 
+    /*
+     * Set the cutoffs (see 'Instance::cutoff').
+     */
+
+    /** Set the cutoff of the makespan. */
+    void set_makespan_cutoff(Time cutoff) { instance_.makespan_cutoff_ = cutoff; }
+
+    /** Set the cutoff of the total flow time. */
+    void set_total_flow_time_cutoff(Time cutoff) { instance_.total_flow_time_cutoff_ = cutoff; }
+
+    /** Set the cutoff of the total tardiness. */
+    void set_total_tardiness_cutoff(Time cutoff) { instance_.total_tardiness_cutoff_ = cutoff; }
+
+    /** Set the cutoff of the maximum lateness. */
+    void set_maximum_lateness_cutoff(Time cutoff) { instance_.maximum_lateness_cutoff_ = cutoff; }
+
+    /** Set the cutoff of the throughput. */
+    void set_throughput_cutoff(Time cutoff) { instance_.throughput_cutoff_ = cutoff; }
+
     /**
      * Set the number of machines.
      *

@@ -144,6 +144,17 @@ target_link_libraries(ParallelSchedulingSolver_column_generation PUBLIC
     ColumnGenerationSolver::columngenerationsolver)
 add_library(ParallelSchedulingSolver::column_generation ALIAS ParallelSchedulingSolver_column_generation)
 
+add_library(ParallelSchedulingSolver_branch_and_price)
+target_sources(ParallelSchedulingSolver_branch_and_price PRIVATE
+    branch_and_price.cpp)
+target_include_directories(ParallelSchedulingSolver_branch_and_price PUBLIC
+    ${PROJECT_SOURCE_DIR}/include)
+target_link_libraries(ParallelSchedulingSolver_branch_and_price PUBLIC
+    ParallelSchedulingSolver_local_search
+    ParallelSchedulingSolver_dynamic_programming_time_indexed
+    ColumnGenerationSolver::columngenerationsolver)
+add_library(ParallelSchedulingSolver::branch_and_price ALIAS ParallelSchedulingSolver_branch_and_price)
+
 add_library(ParallelSchedulingSolver_relaxation_refinement)
 target_sources(ParallelSchedulingSolver_relaxation_refinement PRIVATE
     relaxation_refinement.cpp)

@@ -18,11 +18,12 @@ Complexity: $O(n \log n)$. The on-time jobs are kept in a binary heap ordered by
 
 ## Supported problems
 
-* $1 \mid r_j \mid C_{\max}$
-* $1 \mid r_j \mid L_{\max}$
-* $1 \mid r_j \mid \sum w_j C_j$
-* $1 \mid r_j \mid \sum w_j T_j$
-* $1 \mid r_j \mid \sum w_j U_j$
+* $1 \mid r_j \mid C_{\max}$: heuristic
+* $1 \mid r_j \mid L_{\max}$: heuristic
+* $1 \mid r_j \mid \sum w_j C_j$: heuristic
+* $1 \mid r_j \mid \sum w_j T_j$: heuristic
+* $1 \mid r_j \mid \sum w_j U_j$: heuristic
+  * $1 \mid\mid \sum U_j$: exact
 
 Single machine instances only: the algorithm throws `std::invalid_argument` on more than one machine. Release dates and weights are accepted, but the algorithm is only optimal without them (see below).
 

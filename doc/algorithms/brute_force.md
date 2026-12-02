@@ -31,11 +31,11 @@ The value of each candidate is computed directly. Each time the best value impro
 
 ## Supported problems
 
-* $R_m \mid r_j, s_{ijk}, \mathit{rej} \mid C_{\max}$
-* $R_m \mid r_j, s_{ijk}, \mathit{rej} \mid \sum w_j C_j$
-* $R_m \mid r_j, s_{ijk}, \mathit{rej} \mid \sum w_j T_j$
-* $R_m \mid r_j, s_{ijk} \mid L_{\max}$
-* $R_m \mid r_j, s_{ijk} \mid \sum w_j U_j$
+* $R_m \mid r_j, s_{ijk}, \mathit{rej} \mid C_{\max}$: exact
+* $R_m \mid r_j, s_{ijk}, \mathit{rej} \mid \sum w_j C_j$: exact
+* $R_m \mid r_j, s_{ijk}, \mathit{rej} \mid \sum w_j T_j$: exact
+* $R_m \mid r_j, s_{ijk} \mid L_{\max}$: exact
+* $R_m \mid r_j, s_{ijk} \mid \sum w_j U_j$: exact
 
 $\mathit{rej}$: rejection costs (a job may be rejected, its rejection cost being added to the objective).
 

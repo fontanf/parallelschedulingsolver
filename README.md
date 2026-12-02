@@ -54,7 +54,7 @@ python scripts/visualize.py solution.json
 
 The algorithms planned next, in particular state-of-the-art ones, are listed in [`doc/roadmap.md`](doc/roadmap.md).
 
-Each algorithm has a page in [`doc/`](doc/) describing it, the problems it supports, the cases in which it is optimal and its guarantees. The supported problems are the most general variants, in Graham notation: their special cases are supported too ($R_m$ includes $Q_m$, $P_m$ and $1$, and the constraints of the second field may be absent). $\mathit{rej}$ denotes rejection costs. When an algorithm detects that the instance is one of the special cases in which it is optimal, it sets the bound to the value of its solution and the output reports `"Optimal": true`.
+Each algorithm has a page in [`doc/`](doc/) describing it, the problems it supports, the cases in which it is optimal and its guarantees. The supported problems are the most general variants, in Graham notation: their special cases are supported too ($R_m$ includes $Q_m$, $P_m$ and $1$, and the constraints of the second field may be absent). $\mathit{rej}$ denotes rejection costs. For each variant, the page tells whether the algorithm is exact (an optimal solution and the proof of its optimality), an approximation (a solution within a guaranteed ratio of the optimum), a heuristic (a feasible solution, without guarantee) or a lower bound; the special cases on which it is better are listed below the variant. When an algorithm detects that the instance is one of the special cases in which it is optimal, it sets the bound to the value of its solution and the output reports `"Optimal": true`.
 
 ### All problems
 

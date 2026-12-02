@@ -6,8 +6,8 @@ Implementation of the unified iterated local search (UILS) of Kramer and Subrama
 
 ## Supported problems
 
-* $R_m \mid r_j, s_{ijk} \mid \sum w_j C_j$
-* $R_m \mid r_j, s_{ijk} \mid \sum w_j T_j$
+* $R_m \mid r_j, s_{ijk} \mid \sum w_j C_j$: heuristic
+* $R_m \mid r_j, s_{ijk} \mid \sum w_j T_j$: heuristic
 
 The total weighted flow time is $\sum w_j (C_j - r_j)$, equivalent to $\sum w_j C_j$. The setup times are machine-dependent on unrelated machines, with a setup time for the first job of each machine. The algorithm throws an exception on the other objectives.
 

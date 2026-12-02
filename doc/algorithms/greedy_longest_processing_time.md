@@ -15,11 +15,15 @@ Complexity: $O(n \log n + n m)$.
 
 ## Supported problems
 
-* $R_m \mid r_j \mid C_{\max}$
-* $R_m \mid r_j \mid L_{\max}$
-* $R_m \mid r_j \mid \sum w_j C_j$
-* $R_m \mid r_j \mid \sum w_j T_j$
-* $R_m \mid r_j \mid \sum w_j U_j$
+* $R_m \mid r_j \mid C_{\max}$: heuristic
+  * $Q_m \mid\mid C_{\max}$: $\frac{2m}{m + 1}$-approximation
+  * $P_m \mid\mid C_{\max}$: $\frac{4}{3} - \frac{1}{3m}$-approximation
+  * $P_m \mid p_j = p \mid C_{\max}$: exact
+  * $1 \mid\mid C_{\max}$: exact
+* $R_m \mid r_j \mid L_{\max}$: heuristic
+* $R_m \mid r_j \mid \sum w_j C_j$: heuristic
+* $R_m \mid r_j \mid \sum w_j T_j$: heuristic
+* $R_m \mid r_j \mid \sum w_j U_j$: heuristic
 
 The solution is always feasible, but due dates and weights are ignored, and the algorithm targets the makespan.
 

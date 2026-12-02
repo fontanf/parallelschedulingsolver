@@ -74,17 +74,20 @@ Instance random_instance(
         std::mt19937_64& generator,
         double release_dates_factor = 0)
 {
-    std::uniform_int_distribution<Time> distribution_p(1, 10);
-    std::uniform_int_distribution<Time> distribution_w(1, 3);
+    // Uniform integer in [a, b], from the output of the generator, which is
+    // the same on all the platforms (unlike std::uniform_int_distribution).
+    auto uniform = [&generator](Time a, Time b)
+    {
+        return a + (Time)(generator() % (uint64_t)(b - a + 1));
+    };
     std::vector<Time> processing_times(number_of_jobs);
     Time total = 0;
     for (Time& p: processing_times) {
-        p = distribution_p(generator);
+        p = uniform(1, 10);
         total += p;
     }
     Time d_min = (std::max)((Time)0, (Time)(total * (1 - tau - range / 2) / number_of_machines));
     Time d_max = (std::max)(d_min, (Time)(total * (1 - tau + range / 2) / number_of_machines));
-    std::uniform_int_distribution<Time> distribution_d(d_min, d_max);
     InstanceBuilder instance_builder;
     instance_builder.set_objective(objective);
     instance_builder.set_number_of_machines(number_of_machines);
@@ -92,21 +95,20 @@ Instance random_instance(
         instance_builder.add_job();
         for (MachineId machine_id = 0; machine_id < number_of_machines; ++machine_id)
             instance_builder.set_job_processing_time(job_id, machine_id, processing_times[job_id]);
-        Time due_date = distribution_d(generator);
+        Time due_date = uniform(d_min, d_max);
         if (objective == Objective::TotalTardiness)
             instance_builder.set_job_due_date(job_id, due_date);
         if (weighted)
-            instance_builder.set_job_weight(job_id, distribution_w(generator));
+            instance_builder.set_job_weight(job_id, uniform(1, 3));
         if (release_dates_factor > 0) {
-            std::uniform_int_distribution<Time> distribution_r(
-                    0, (Time)(release_dates_factor * total / number_of_machines));
-            instance_builder.set_job_release_date(job_id, distribution_r(generator));
+            instance_builder.set_job_release_date(
+                    job_id,
+                    uniform(0, (Time)(release_dates_factor * total / number_of_machines)));
         }
     }
     return instance_builder.build();
 }
 
-/** Copy of an instance with rejection costs for the jobs of even id. */
 /** The instance with a cutoff of its objective (see 'Instance::cutoff'). */
 Instance with_cutoff(
         const Instance& instance,
@@ -150,6 +152,7 @@ Instance with_cutoff(
     return instance_builder.build();
 }
 
+/** Copy of an instance with rejection costs for the jobs of even id. */
 Instance with_rejection_costs(const Instance& instance)
 {
     InstanceBuilder instance_builder;

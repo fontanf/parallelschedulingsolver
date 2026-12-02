@@ -4,6 +4,29 @@ Research code for parallel scheduling problems.
 
 The benchmark instances and how to run the benchmarks are described in [`doc/benchmarks.md`](doc/benchmarks.md), and the tests in [`doc/tests.md`](doc/tests.md).
 
+## Supported problems
+
+Machine environments:
+* single machine ($1$);
+* identical parallel machines ($P_m$);
+* uniform and unrelated parallel machines ($Q_m$, $R_m$): the processing time of each job is given on each machine.
+
+Properties of the jobs (second field of the Graham notation):
+* release dates $r_j$;
+* due dates $d_j$;
+* weights $w_j$;
+* sequence-dependent setup times $s_{ijk}$: on machine $k$, the setup time of job $j$ right after job $i$, or as first job;
+* rejection costs $\mathit{rej}$: a job with a rejection cost may be rejected, and its rejection cost is then added to the objective (with the makespan, the total flow time and the total tardiness).
+
+Objectives:
+* makespan $C_{\max}$;
+* total weighted flow time $\sum w_j (C_j - r_j)$, equivalent to the total weighted completion time $\sum w_j C_j$;
+* total weighted tardiness $\sum w_j T_j$, with $T_j = \max(0, C_j - d_j)$;
+* maximum lateness $L_{\max}$, with $L_j = C_j - d_j$;
+* throughput: the total weight of the jobs completed by their due date, to maximize, equivalent to the minimization of the weighted number of tardy jobs $\sum w_j U_j$.
+
+The variants supported by each algorithm are listed in [Implemented algorithms](#implemented-algorithms) and on its page.
+
 ## Compilation
 
 ```shell
@@ -43,7 +66,7 @@ Instances are JSON files: the objective, the number of machines, and for each jo
 ```
 `setup_times[i][j]` is the setup time when job `j` is processed right after job `i` on the machine, and `initial_setup_times[j]` the setup time when `j` is its first job. The setup of a job is performed right before it, and may be performed before its release date. The algorithms that don't support setup times throw an exception on instances with setup times.
 
-A job can have a rejection cost (`"rejection_cost"`, absent if the job must be scheduled): it may then not be scheduled, and its rejection cost is added to the objective. Rejection costs are supported with the makespan, the total (weighted) flow time and the total (weighted) tardiness, by the brute force and by the [time-indexed dynamic programming](doc/algorithms/dynamic_programming_time_indexed.md) for now; the other algorithms throw an exception on instances with rejection costs.
+A job can have a rejection cost (`"rejection_cost"`, absent if the job must be scheduled): it may then not be scheduled, and its rejection cost is added to the objective. Rejection costs are supported with the makespan, the total (weighted) flow time and the total (weighted) tardiness, by the algorithms whose supported problems contain $\mathit{rej}$ (see their pages); the other algorithms throw an exception on instances with rejection costs.
 
 Visualize solution:
 ```shell

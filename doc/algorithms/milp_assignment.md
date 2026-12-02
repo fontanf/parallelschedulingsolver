@@ -6,8 +6,8 @@ Requires an MILP solver: build with `-DPARALLELSCHEDULINGSOLVER_USE_HIGHS=ON` (d
 
 ## Supported problems
 
-* Makespan, with or without release dates: $R \mid r_j \mid C_{\max}$ and its special cases (single, identical and uniform machines).
-* Maximum lateness, without release dates: $R \mid\mid L_{\max}$ and its special cases.
+* $R_m \mid r_j \mid C_{\max}$
+* $R_m \mid\mid L_{\max}$
 
 The algorithm throws an exception on the other objectives, and on the maximum lateness with release dates.
 
@@ -115,8 +115,8 @@ On the test instances, it solves the 40 makespan instances on identical machines
 
 ## Source files
 
-* [`include/parallelschedulingsolver/algorithms/milp_assignment.hpp`](../include/parallelschedulingsolver/algorithms/milp_assignment.hpp), [`src/algorithms/milp_assignment.cpp`](../src/algorithms/milp_assignment.cpp)
-* [`src/algorithms/milp.hpp`](../src/algorithms/milp.hpp), [`src/algorithms/milp.cpp`](../src/algorithms/milp.cpp): solve a model with HiGHS or CBC, common to the MILP algorithms
+* [`include/parallelschedulingsolver/algorithms/milp_assignment.hpp`](../../include/parallelschedulingsolver/algorithms/milp_assignment.hpp), [`src/algorithms/milp_assignment.cpp`](../../src/algorithms/milp_assignment.cpp)
+* [`src/algorithms/milp.hpp`](../../src/algorithms/milp.hpp), [`src/algorithms/milp.cpp`](../../src/algorithms/milp.cpp): solve a model with HiGHS or CBC, common to the MILP algorithms
 
 ## References
 

@@ -2,7 +2,7 @@
 
 `--algorithm moore-hodgson`
 
-Source: [`src/algorithms/moore_hodgson.cpp`](../src/algorithms/moore_hodgson.cpp)
+Source: [`src/algorithms/moore_hodgson.cpp`](../../src/algorithms/moore_hodgson.cpp)
 
 ## Algorithm
 
@@ -17,6 +17,12 @@ The throughput objective of this repository is the total weight of the on-time j
 Complexity: $O(n \log n)$. The on-time jobs are kept in a binary heap ordered by $p_j / w_j$, so each removal costs $O(\log n)$, and the completion time of the on-time jobs decreases by the processing time of the removed job. With release dates, this is no longer true, so the completion time is recomputed after each removal, and the complexity is $O(n^2)$.
 
 ## Supported problems
+
+* $1 \mid r_j \mid C_{\max}$
+* $1 \mid r_j \mid L_{\max}$
+* $1 \mid r_j \mid \sum w_j C_j$
+* $1 \mid r_j \mid \sum w_j T_j$
+* $1 \mid r_j \mid \sum w_j U_j$
 
 Single machine instances only: the algorithm throws `std::invalid_argument` on more than one machine. Release dates and weights are accepted, but the algorithm is only optimal without them (see below).
 

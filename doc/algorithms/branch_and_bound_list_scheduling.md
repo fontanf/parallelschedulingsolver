@@ -6,7 +6,9 @@ Exact algorithm of Tanaka and Araki (2008) for $P \mid\mid \sum T_j$: a depth-fi
 
 ## Supported problems
 
-Single machine or identical parallel machines, total tardiness (all the weights equal to 1), without release dates, setup times nor rejection costs. A job without due date is never tardy.
+* $P_m \mid\mid \sum T_j$
+
+All the weights must be equal to 1. A job without due date is never tardy.
 
 ## Principle
 

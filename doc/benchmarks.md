@@ -38,7 +38,7 @@ The test instances, generated for the unit tests, are described in [tests.md](te
 * Generation: integer processing times uniform in $[1, 100]$; due dates by the rule of Potts and Van Wassenhove (1985) with the total processing time divided by the number of machines, uniform in $[P(1 - \tau - RDD/2),\ P(1 - \tau + RDD/2)]$ with $P = \sum_j p_j / m$, for the tardiness factor $\tau \in \{0.2, 0.4, 0.6, 0.8, 1.0\}$ and the relative range of due dates $RDD \in \{0.2, 0.4, 0.6, 0.8, 1.0\}$ (given in the first line of each file). A large $\tau$ gives tight due dates; due dates can be 0. These rules hold on all the instances.
 * Reference values: the optimal values of Tanaka and Araki (2008), with the running times of their algorithm (column `tanaka2008 / Time`).
 * Time limit of the CSV file: 10 s (a choice of the repository, not of the paper).
-* Results in the repository: [local search](local_search.md).
+* Results in the repository: [local search](algorithms/local_search.md).
 
 ## Pessoa et al. (2010): $P \mid\mid \sum w_j T_j$
 
@@ -65,7 +65,7 @@ The test instances, generated for the unit tests, are described in [tests.md](te
 * Instances by parameters: 1–40 have $\tau = 0.3$ (loose due dates), 41–80 $\tau = 0.6$, 81–120 $\tau = 0.9$ (tight); within each group of 40, $(R, \eta) = (0.25, 0.25), (0.25, 0.75), (0.75, 0.25), (0.75, 0.75)$ for blocks of 10. Many loose instances have an optimal value of 0 (22 of the 40), and they are the hardest for exact algorithms: Tanaka and Araki (2013) needed the improvements of their Section 5, and up to several weeks for two of them.
 * Reference values: the optimal values of Tanaka and Araki (2013).
 * Time limit of the CSV file: 60 s (a choice of the repository).
-* Results in the repository: [local search](local_search.md), [successive sublimation dynamic programming](successive_sublimation_dynamic_programming.md).
+* Results in the repository: [local search](algorithms/local_search.md), [successive sublimation dynamic programming](algorithms/successive_sublimation_dynamic_programming.md).
 
 ## Vallada and Ruiz (2011): $R \mid s_{ijk} \mid C_{\max}$
 

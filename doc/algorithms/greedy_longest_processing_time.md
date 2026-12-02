@@ -2,7 +2,7 @@
 
 `--algorithm greedy-longest-processing-time`
 
-Source: [`src/algorithms/greedy_longest_processing_time.cpp`](../src/algorithms/greedy_longest_processing_time.cpp)
+Source: [`src/algorithms/greedy_longest_processing_time.cpp`](../../src/algorithms/greedy_longest_processing_time.cpp)
 
 ## Algorithm
 
@@ -15,7 +15,13 @@ Complexity: $O(n \log n + n m)$.
 
 ## Supported problems
 
-Any instance: one or several machines (identical, uniform or unrelated), release dates, due dates and weights. The solution is always feasible, but due dates and weights are ignored, and the algorithm targets the makespan.
+* $R_m \mid r_j \mid C_{\max}$
+* $R_m \mid r_j \mid L_{\max}$
+* $R_m \mid r_j \mid \sum w_j C_j$
+* $R_m \mid r_j \mid \sum w_j T_j$
+* $R_m \mid r_j \mid \sum w_j U_j$
+
+The solution is always feasible, but due dates and weights are ignored, and the algorithm targets the makespan.
 
 ## Optimality
 

@@ -6,7 +6,10 @@ With fixed Lagrangian multipliers, the relaxation (LR2) of the [time-indexed dyn
 
 ## Supported problems
 
-Single machine, total (weighted) tardiness or total (weighted) completion time, without release dates, with or without sequence-dependent setup times and rejection costs (those of the time-indexed dynamic programming).
+* $1 \mid s_{ij}, \mathit{rej} \mid \sum w_j C_j$
+* $1 \mid s_{ij}, \mathit{rej} \mid \sum w_j T_j$
+
+$\mathit{rej}$: rejection costs (a job may be rejected, its rejection cost being added to the objective). Those of the time-indexed dynamic programming.
 
 ## Principle
 

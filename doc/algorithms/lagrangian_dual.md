@@ -6,7 +6,10 @@ Two algorithms for the Lagrangian dual of the time-indexed formulation: the cons
 
 ## Supported problems
 
-Single machine, identical or unrelated parallel machines; total (weighted) tardiness or total (weighted) completion time; without release dates; with or without sequence-dependent setup times and rejection costs. On a single machine, those of the [time-indexed dynamic programming](dynamic_programming_time_indexed.md).
+* $R_m \mid s_{ijk}, \mathit{rej} \mid \sum w_j C_j$
+* $R_m \mid s_{ijk}, \mathit{rej} \mid \sum w_j T_j$
+
+$\mathit{rej}$: rejection costs (a job may be rejected, its rejection cost being added to the objective). On a single machine, those of the [time-indexed dynamic programming](dynamic_programming_time_indexed.md).
 
 ## Parallel machines
 

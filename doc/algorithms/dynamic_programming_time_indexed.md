@@ -6,11 +6,10 @@ The dynamic programming of the [successive sublimation dynamic programming](succ
 
 ## Supported problems
 
-Single machine, without release dates, with or without sequence-dependent setup times and rejection costs:
-* total weighted tardiness $1 \mid s_{ij} \mid \sum w_j T_j$;
-* total weighted completion time $1 \mid s_{ij} \mid \sum w_j C_j$.
+* $1 \mid s_{ij}, \mathit{rej} \mid \sum w_j C_j$
+* $1 \mid s_{ij}, \mathit{rej} \mid \sum w_j T_j$
 
-At most 127 jobs (after the removal of the zero cost jobs).
+$\mathit{rej}$: rejection costs (a job may be rejected, its rejection cost being added to the objective). At most 127 jobs (after the removal of the zero cost jobs).
 
 ## Principle
 

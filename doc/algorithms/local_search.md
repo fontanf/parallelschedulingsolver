@@ -6,7 +6,10 @@ Implementation of the unified iterated local search (UILS) of Kramer and Subrama
 
 ## Supported problems
 
-The total weighted tardiness ($\sum w_j T_j$) and the total weighted flow time ($\sum w_j (C_j - r_j)$, equivalent to $\sum w_j C_j$), on single, identical, uniform or unrelated machines, with or without release dates, with or without sequence-dependent setup times (machine-dependent on unrelated machines, $s_{ijk}$, with a setup time for the first job of each machine). The algorithm throws an exception on the other objectives.
+* $R_m \mid r_j, s_{ijk} \mid \sum w_j C_j$
+* $R_m \mid r_j, s_{ijk} \mid \sum w_j T_j$
+
+The total weighted flow time is $\sum w_j (C_j - r_j)$, equivalent to $\sum w_j C_j$. The setup times are machine-dependent on unrelated machines, with a setup time for the first job of each machine. The algorithm throws an exception on the other objectives.
 
 Kramer and Subramanian (2019) also consider earliness penalties, which are not part of the problems of this repository.
 
@@ -169,7 +172,7 @@ The instances of the other problems of the paper that are in the scope of this r
 
 ## Source files
 
-* [`include/parallelschedulingsolver/algorithms/local_search.hpp`](../include/parallelschedulingsolver/algorithms/local_search.hpp), [`src/algorithms/local_search.cpp`](../src/algorithms/local_search.cpp)
+* [`include/parallelschedulingsolver/algorithms/local_search.hpp`](../../include/parallelschedulingsolver/algorithms/local_search.hpp), [`src/algorithms/local_search.cpp`](../../src/algorithms/local_search.cpp)
 
 ## References
 

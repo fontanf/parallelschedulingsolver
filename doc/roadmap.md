@@ -37,7 +37,8 @@ Status: **planned**, **in progress** or **done** (with the `--algorithm` option)
 Published methods as configurations:
 * Avella, Boccia and D'Auria (2005): Lagrangian relaxation + (LR1) + Lagrangian heuristic, with idle time.
 * Tanaka, Fujikuma and Araki (2009), Tanaka and Fujikuma (2012), Tanaka and Araki (2013): Lagrangian relaxation or column generation + (LR2), then refinement with state-space modifiers.
-* Pessoa et al. (2010): column generation on parallel machines, with branching.
+* Pessoa et al. (2010): column generation on parallel machines, with branching. **Done** in the [branch-and-price](branch_and_price.md): the interchange dominance of the arcs (Proposition 2) and the fixing of the arcs by reduced costs. **Done**: the overload elimination cuts of Oliveira and Pessoa (2020), with the initial sets of their genetic algorithm and a local search. Their genetic algorithm (and a beam search) as separation: no better root bounds on the instances of Tanaka and Araki (2008), see the [branch-and-price](branch_and_price.md#cuts). Planned: several cuts activated at each cutting plane round (columngenerationsolver activates one), extended capacity cuts.
+* van den Akker et al. (1999), Kramer et al. (2020): column generation on parallel machines with branching on the completion times; **done** without setup times nor release dates, [branch-and-price](branch_and_price.md) `--algorithm branch-and-price`. Planned: branching on the successive jobs (setup times), idle arcs to the next release date (release dates, as Kramer et al., 2020).
 
 ## Single machine
 

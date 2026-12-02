@@ -6,8 +6,13 @@ For each instance, the output and the solution are written in
 benchmark_results/<benchmark>/<name>/, where <name> defaults to the date and
 the algorithm. The results are analyzed with scripts/process_benchmarks.py.
 
+With --cutoff, the best known solution value of each instance is given as the
+cutoff of the objective of the benchmark (for the dual algorithms, such as the
+branch-and-price).
+
 Example:
     python3 scripts/run_benchmarks.py identical_tt_tanaka2008 local-search --options "--seed 0"
+    python3 scripts/run_benchmarks.py identical_twt_pessoa2010 branch-and-price --cutoff
 """
 
 import argparse
@@ -17,23 +22,28 @@ import os
 import sys
 
 
-# For each benchmark: the CSV file listing its instances and, optionally, the
-# value of the "Dataset" column of its instances.
+# For each benchmark: the CSV file listing its instances, the objective (the
+# prefix of its cutoff option) and, optionally, the value of the "Dataset"
+# column of its instances.
 BENCHMARKS = {
     "identical_tt_tanaka2008": {
         "csv": "data_identical_tt.csv",
+        "objective": "total-tardiness",
         "dataset": "tanaka2008",
     },
     "identical_twt_pessoa2010": {
         "csv": "data_identical_twt.csv",
+        "objective": "total-tardiness",
         "dataset": "pessoa2010",
     },
     "single_twt_setup_times_cicirello2003": {
         "csv": "data_single_twt_setup_times.csv",
+        "objective": "total-tardiness",
         "dataset": "cicirello2003",
     },
     "unrelated_makespan_setup_times_vallada2011": {
         "csv": "data_unrelated_makespan_setup_times.csv",
+        "objective": "makespan",
         "dataset": "vallada2011",
     },
 }
@@ -69,6 +79,10 @@ if __name__ == "__main__":
             default="benchmark_results")
     parser.add_argument('--name', help='output directory', default=None)
     parser.add_argument('--options', help='options', default="")
+    parser.add_argument(
+            '--cutoff',
+            help='give the best known solution value as cutoff',
+            action='store_true')
     parser.add_argument(
             '--time-limit-factor',
             help='factor applied to the time limits of the CSV file',
@@ -112,6 +126,12 @@ if __name__ == "__main__":
                     output_directory,
                     row["Path"] + "_solution.json")
 
+            cutoff_option = ""
+            if args.cutoff and row["Best known solution value"]:
+                cutoff_option = (
+                        f"--{benchmark['objective']}-cutoff"
+                        f" {row['Best known solution value']}")
+
             command = (
                     f"{main}"
                     f"  --verbosity-level 1"
@@ -120,6 +140,7 @@ if __name__ == "__main__":
                     f"  --algorithm {args.algorithm}"
                     f"  --time-limit {time_limit}"
                     f"  {args.options}"
+                    f"  {cutoff_option}"
                     f"  --output \"{json_output_path}\""
                     f"  --certificate \"{certificate_path}\"")
             run_command(command)

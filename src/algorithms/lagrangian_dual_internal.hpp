@@ -68,19 +68,7 @@ public:
                         FUNC_SIGNATURE + ": "
                         "an input network is only supported on a single machine.");
             }
-            // A group of the machines identical to its first machine.
-            for (MachineId machine_id = 0; machine_id < m; ++machine_id) {
-                bool found = false;
-                for (std::vector<MachineId>& group: machine_ids_) {
-                    if (time_indexed::identical_machines(instance, group[0], machine_id)) {
-                        group.push_back(machine_id);
-                        found = true;
-                        break;
-                    }
-                }
-                if (!found)
-                    machine_ids_.push_back({machine_id});
-            }
+            machine_ids_ = time_indexed::identical_machine_groups(instance);
             for (const std::vector<MachineId>& group: machine_ids_) {
                 networks_.push_back(std::make_shared<time_indexed::Network>(
                             time_indexed::Network::initial_network(
@@ -390,76 +378,9 @@ private:
      */
     void initial_upper_bound()
     {
-        JobId n = number_of_jobs();
-        MachineId m = instance_.number_of_machines();
-        // Processing times of the problem: on parallel machines, the
-        // smallest one.
-        std::vector<Time> processing_times(n);
-        for (JobId job_id = 0; job_id < n; ++job_id) {
-            if (single_machine_) {
-                processing_times[job_id] = problem().processing_times[job_id];
-            } else {
-                processing_times[job_id] = std::numeric_limits<Time>::max();
-                for (MachineId machine_id = 0; machine_id < m; ++machine_id)
-                    processing_times[job_id] = (std::min)(
-                            processing_times[job_id],
-                            instance_.job(job_id).processing_times[machine_id]);
-            }
-        }
-        const time_indexed::Problem& problem = this->problem();
-        std::vector<JobId> identity(n);
-        std::iota(identity.begin(), identity.end(), 0);
-        std::vector<JobId> wspt = identity;
-        std::stable_sort(wspt.begin(), wspt.end(), [&problem, &processing_times](JobId j1, JobId j2)
-                {
-                    return processing_times[j1] * problem.weights[j2]
-                        < processing_times[j2] * problem.weights[j1];
-                });
-        std::vector<JobId> edd = identity;
-        std::stable_sort(edd.begin(), edd.end(), [&problem](JobId j1, JobId j2)
-                {
-                    return problem.due_dates[j1] < problem.due_dates[j2];
-                });
-        upper_bound_ = std::numeric_limits<Time>::max();
-        for (const std::vector<JobId>& sequence: {identity, wspt, edd}) {
-            Solution solution = (single_machine_)?
-                time_indexed::build_solution(instance_, problem, sequence):
-                list_schedule(sequence);
-            Time value = (Time)solution.objective_value();
-            if (value < upper_bound_) {
-                upper_bound_ = value;
-                algorithm_formatter_.update_solution(solution, "initial solution");
-            }
-        }
-    }
-
-    /**
-     * Parallel machines: schedule of all the jobs in the order of a
-     * sequence, each on the machine where it completes first.
-     */
-    Solution list_schedule(const std::vector<JobId>& sequence) const
-    {
-        MachineId m = instance_.number_of_machines();
-        std::vector<std::vector<JobId>> machine_sequences(m);
-        std::vector<Time> times(m, 0);
-        for (JobId job_id: sequence) {
-            MachineId best_machine_id = -1;
-            Time best_completion = 0;
-            for (MachineId machine_id = 0; machine_id < m; ++machine_id) {
-                JobId job_id_prev = (machine_sequences[machine_id].empty())?
-                    -1: machine_sequences[machine_id].back();
-                Time completion = times[machine_id]
-                    + instance_.setup_time(machine_id, job_id_prev, job_id)
-                    + instance_.job(job_id).processing_times[machine_id];
-                if (best_machine_id == -1 || completion < best_completion) {
-                    best_machine_id = machine_id;
-                    best_completion = completion;
-                }
-            }
-            machine_sequences[best_machine_id].push_back(job_id);
-            times[best_machine_id] = best_completion;
-        }
-        return time_indexed::build_parallel_solution(instance_, machine_sequences);
+        Solution solution = time_indexed::initial_solution(instance_, problem());
+        upper_bound_ = (Time)solution.objective_value();
+        algorithm_formatter_.update_solution(solution, "initial solution");
     }
 
     void update_upper_bound(

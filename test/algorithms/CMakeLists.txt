@@ -204,3 +204,15 @@ target_link_libraries(ParallelSchedulingSolver_branch_and_bound_list_scheduling_
 gtest_discover_tests(ParallelSchedulingSolver_branch_and_bound_list_scheduling_test
     WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
     PROPERTIES TIMEOUT 3600)
+
+add_executable(ParallelSchedulingSolver_branch_and_price_test)
+target_sources(ParallelSchedulingSolver_branch_and_price_test PRIVATE
+    branch_and_price_test.cpp)
+target_link_libraries(ParallelSchedulingSolver_branch_and_price_test
+    ParallelSchedulingSolver_tests
+    ParallelSchedulingSolver_branch_and_price
+    ParallelSchedulingSolver_brute_force
+    GTest::gtest_main)
+gtest_discover_tests(ParallelSchedulingSolver_branch_and_price_test
+    WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
+    PROPERTIES TIMEOUT 3600)

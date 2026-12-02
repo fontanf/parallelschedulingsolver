@@ -15,6 +15,7 @@
 #include "parallelschedulingsolver/algorithms/lagrangian_relaxation.hpp"
 #include "parallelschedulingsolver/algorithms/column_generation.hpp"
 #include "parallelschedulingsolver/algorithms/branch_and_bound_list_scheduling.hpp"
+#include "parallelschedulingsolver/algorithms/branch_and_price.hpp"
 #include "parallelschedulingsolver/algorithms/relaxation_refinement.hpp"
 #include "parallelschedulingsolver/algorithms/tree_search_iterative_refinement.hpp"
 
@@ -180,6 +181,34 @@ Output run(
         if (vm.count("initial-local-search-restarts"))
             parameters.initial_local_search_number_of_restarts = vm["initial-local-search-restarts"].as<Counter>();
         return branch_and_bound_list_scheduling(instance, parameters);
+    } else if (algorithm == "branch-and-price") {
+        BranchAndPriceParameters parameters;
+        read_args(parameters, vm);
+        if (vm.count("interchange-dominance"))
+            parameters.interchange_dominance = vm["interchange-dominance"].as<bool>();
+        if (vm.count("reduced-cost-fixing"))
+            parameters.reduced_cost_fixing = vm["reduced-cost-fixing"].as<bool>();
+        if (vm.count("cuts"))
+            parameters.cuts = vm["cuts"].as<int>();
+        if (vm.count("overload-elimination-cuts"))
+            parameters.overload_elimination_cuts = vm["overload-elimination-cuts"].as<bool>();
+        if (vm.count("rounded-capacity-cuts"))
+            parameters.rounded_capacity_cuts = vm["rounded-capacity-cuts"].as<bool>();
+        if (vm.count("maximum-number-of-cutting-plane-iterations"))
+            parameters.maximum_number_of_cutting_plane_iterations = vm["maximum-number-of-cutting-plane-iterations"].as<Counter>();
+        if (vm.count("maximum-number-of-cuts-per-round"))
+            parameters.maximum_number_of_cuts_per_round = vm["maximum-number-of-cuts-per-round"].as<Counter>();
+        if (vm.count("wentges-smoothing-parameter"))
+            parameters.wentges_smoothing_parameter = vm["wentges-smoothing-parameter"].as<double>();
+        if (vm.count("self-adjusting-wentges-smoothing"))
+            parameters.self_adjusting_wentges_smoothing = vm["self-adjusting-wentges-smoothing"].as<bool>();
+        if (vm.count("automatic-directional-smoothing"))
+            parameters.automatic_directional_smoothing = vm["automatic-directional-smoothing"].as<bool>();
+        if (vm.count("stop-after-root"))
+            parameters.stop_after_root = vm["stop-after-root"].as<bool>();
+        if (vm.count("linear-programming-solver"))
+            parameters.linear_programming_solver = vm["linear-programming-solver"].as<std::string>();
+        return branch_and_price(instance, parameters);
 
     } else if (algorithm == "relaxation-refinement") {
         RelaxationRefinementParameters parameters;
@@ -272,6 +301,11 @@ int main(int argc, char *argv[])
 
         ("input,i", po::value<std::string>()->required(), "Input path")
         ("format,f", po::value<std::string>(), "Input format")
+        ("makespan-cutoff,", po::value<Time>(), "Makespan cutoff: only the solutions strictly better are searched for (for example the optimal value, for a dual algorithm)")
+        ("total-flow-time-cutoff,", po::value<Time>(), "Total flow time cutoff")
+        ("total-tardiness-cutoff,", po::value<Time>(), "Total tardiness cutoff")
+        ("maximum-lateness-cutoff,", po::value<Time>(), "Maximum lateness cutoff")
+        ("throughput-cutoff,", po::value<Time>(), "Throughput cutoff")
 
         ("algorithm,a", po::value<std::string>()->required(), "set algorithm")
         ("solver,", po::value<mathoptsolverscmake::SolverName>(), "set solver")
@@ -285,6 +319,18 @@ int main(int argc, char *argv[])
         ("seed,s", po::value<Seed>(), "Seed (used by the local search)")
         ("column-generation,", po::value<bool>(), "successive sublimation dynamic programming: stage 1 by column generation")
         ("constraint-propagation,", po::value<bool>(), "successive sublimation dynamic programming: network reduction by constraint propagation")
+        ("interchange-dominance,", po::value<bool>(), "branch-and-price: removal of the arcs dominated by the interchange of two adjacent jobs")
+        ("reduced-cost-fixing,", po::value<bool>(), "branch-and-price: fixing of the arcs by reduced costs")
+        ("cuts,", po::value<int>(), "branch-and-price: cuts (0: none, 1: root, 2: all nodes)")
+        ("overload-elimination-cuts,", po::value<bool>(), "branch-and-price: overload elimination cuts")
+        ("rounded-capacity-cuts,", po::value<bool>(), "branch-and-price: rounded capacity cuts")
+        ("maximum-number-of-cutting-plane-iterations,", po::value<Counter>(), "branch-and-price: maximum number of cutting plane iterations of a node")
+        ("maximum-number-of-cuts-per-round,", po::value<Counter>(), "branch-and-price: maximum number of cuts activated at each cutting plane round")
+        ("stop-after-root,", po::value<bool>(), "branch-and-price: stop once the root is solved")
+        ("linear-programming-solver,", po::value<std::string>(), "branch-and-price: linear programming solver (highs, clp)")
+        ("wentges-smoothing-parameter,", po::value<double>(), "branch-and-price: Wentges smoothing parameter")
+        ("self-adjusting-wentges-smoothing,", po::value<bool>(), "branch-and-price: self-adjusting Wentges smoothing")
+        ("automatic-directional-smoothing,", po::value<bool>(), "branch-and-price: automatic directional smoothing")
         ("interval-branching,", po::value<bool>(), "successive sublimation dynamic programming: interval branching")
         ("maximum-memory,", po::value<double>(), "successive sublimation dynamic programming: maximum memory for the networks (MB)")
         ("initial-local-search-restarts,", po::value<Counter>(), "successive sublimation dynamic programming: restarts of the initial local search")
@@ -326,6 +372,16 @@ int main(int argc, char *argv[])
     instance_builder.read(
             vm["input"].as<std::string>(),
             input_format);
+    if (vm.count("makespan-cutoff"))
+        instance_builder.set_makespan_cutoff(vm["makespan-cutoff"].as<Time>());
+    if (vm.count("total-flow-time-cutoff"))
+        instance_builder.set_total_flow_time_cutoff(vm["total-flow-time-cutoff"].as<Time>());
+    if (vm.count("total-tardiness-cutoff"))
+        instance_builder.set_total_tardiness_cutoff(vm["total-tardiness-cutoff"].as<Time>());
+    if (vm.count("maximum-lateness-cutoff"))
+        instance_builder.set_maximum_lateness_cutoff(vm["maximum-lateness-cutoff"].as<Time>());
+    if (vm.count("throughput-cutoff"))
+        instance_builder.set_throughput_cutoff(vm["throughput-cutoff"].as<Time>());
     Instance instance = instance_builder.build();
 
     // Run.

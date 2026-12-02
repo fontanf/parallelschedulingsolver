@@ -239,6 +239,32 @@ bool identical_machines(
         MachineId machine_id_2);
 
 /**
+ * Groups of identical machines: each group contains the machines identical to
+ * its first machine, by increasing id.
+ */
+std::vector<std::vector<MachineId>> identical_machine_groups(const Instance& instance);
+
+/**
+ * Schedule of all the jobs in the order of a sequence of jobs of the
+ * instance, each on the machine where it completes first.
+ */
+Solution list_schedule(
+        const Instance& instance,
+        const std::vector<JobId>& sequence);
+
+/**
+ * Initial solution: the best of the schedules of all the jobs in the order of
+ * the problem, of the weighted shortest processing times and of the earliest
+ * due dates. On a single machine, the problem is the one of the instance
+ * (build_problem); on the subproblem of a machine (build_machine_problem), the
+ * jobs are list scheduled, and the processing time of a job is its smallest
+ * one.
+ */
+Solution initial_solution(
+        const Instance& instance,
+        const Problem& problem);
+
+/**
  * Solution of an instance from the sequence of the jobs of each machine, each
  * job as early as possible; the other jobs are rejected.
  */
@@ -316,6 +342,29 @@ struct State
 
 enum class Direction { Forward, Backward };
 
+/**
+ * Costs of the arcs of a network, added to the costs of the jobs (e.g. the
+ * duals of cuts on the arcs).
+ */
+class ArcCosts
+{
+
+public:
+
+    virtual ~ArcCosts() = default;
+
+    /**
+     * Cost of the arc from job_id_prev to job_id at time t, the completion
+     * time of job_id_prev (the start of the machine, 0, if job_id_prev is the
+     * source); job_id_prev or job_id is the number of jobs for the source or
+     * the sink.
+     */
+    virtual double cost(
+            JobId job_id_prev,
+            JobId job_id,
+            Time t) const = 0;
+};
+
 class Network
 {
 
@@ -333,6 +382,17 @@ public:
     const Problem& problem() const { return *problem_; }
 
     const std::shared_ptr<const Problem>& problem_pointer() const { return problem_; }
+
+    /**
+     * Replace the problem by a problem with other costs (same jobs,
+     * processing times, setup times and horizon), e.g. the problem with zero
+     * costs of the feasibility phase of a column generation.
+     */
+    void set_problem(const std::shared_ptr<const Problem>& problem)
+    {
+        problem_ = problem;
+        invalidate_labels();
+    }
 
     /** Jobs with state-space modifiers (M). */
     const Mask& modifiers() const { return modifiers_; }
@@ -443,6 +503,17 @@ public:
      * Dynamic programming on the current network.
      */
 
+    /**
+     * Set the costs of the arcs (nullptr: none), used by the dynamic
+     * programming, the shortest paths and the reduction (not by the
+     * generation); the labels are invalidated.
+     */
+    void set_arc_costs(const std::shared_ptr<const ArcCosts>& arc_costs)
+    {
+        arc_costs_ = arc_costs;
+        invalidate_labels();
+    }
+
     /** Compute the forward labels. */
     void compute_forward_labels(const std::vector<double>& multipliers);
 
@@ -476,6 +547,31 @@ public:
             const std::vector<double>& multipliers,
             double sum_of_multipliers,
             double threshold);
+
+    /**
+     * Remove the arcs dominated by the interchange of two adjacent jobs
+     * (Pessoa et al., 2010, Proposition 2), with the costs of 'cost_problem'
+     * (same jobs and processing times as the problem of the network): job i
+     * completed at t then job j, and job j then job i completed at
+     * t + p_j, take the same interval; the arc of the most expensive order is
+     * removed (in case of tie, the one whose first job has the largest
+     * index). Some optimal schedule remains a path, but not all the
+     * schedules: the network is then restricted.
+     *
+     * Without modifiers nor setup times.
+     */
+    void remove_interchange_dominated_arcs(const Problem& cost_problem);
+
+    /** Number of arcs between two jobs. */
+    Counter number_of_arcs() const;
+
+    /**
+     * True if the network contains the path of the jobs completed at the
+     * given times, with its arcs from the source and to the sink.
+     */
+    bool contains_path(
+            const std::vector<JobId>& jobs,
+            const std::vector<Time>& completion_times) const;
 
     /**
      * Constraint propagation (Tanaka and Fujikuma, 2012): time windows from
@@ -585,6 +681,15 @@ private:
         labels_valid_[1] = false;
     }
 
+    /** Cost of an arc (see ArcCosts), 0 without arc costs. */
+    double arc_cost(
+            JobId job_id_prev,
+            JobId job_id,
+            Time t) const
+    {
+        return (arc_costs_ == nullptr)? 0: arc_costs_->cost(job_id_prev, job_id, t);
+    }
+
     /** Remove the states that are not on a path from the source to the sink. */
     void clean();
 
@@ -630,6 +735,9 @@ private:
 
     /** See cutoff(). */
     double cutoff_ = INF;
+
+    /** Costs of the arcs (see set_arc_costs). */
+    std::shared_ptr<const ArcCosts> arc_costs_;
 
     /** Labels by bucket, for the dynamic programming without modifiers. */
     std::vector<Labels> dense_labels_;

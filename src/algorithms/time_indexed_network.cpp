@@ -5,6 +5,7 @@
 #include "hungarian.hpp"
 
 #include <algorithm>
+#include <numeric>
 
 using namespace parallelschedulingsolver;
 using namespace parallelschedulingsolver::time_indexed;
@@ -124,9 +125,10 @@ void Network::compute_forward_labels(const std::vector<double>& multipliers)
                     state.predecessors.for_each([&](JobId job_id_prev)
                     {
                         if (job_id_prev == n) {
-                            labels.add(c, n);
+                            labels.add(c + arc_cost(n, job_id, 0), n);
                             return;
                         }
+                        Time t_prev = t - problem.setup_time(job_id_prev, job_id) - p;
                         int64_t bucket_prev = bucket
                             - (problem.setup_time(job_id_prev, job_id) + p) * n
                             - job_id + job_id_prev;
@@ -135,7 +137,7 @@ void Network::compute_forward_labels(const std::vector<double>& multipliers)
                         double value = dense_labels_[bucket_prev].excluding(job_id);
                         if (value == INF)
                             return;
-                        labels.add(value + c, job_id_prev);
+                        labels.add(value + c + arc_cost(job_id_prev, job_id, t_prev), job_id_prev);
                     });
                     dense_labels_[bucket] = labels;
                 } else {
@@ -143,19 +145,17 @@ void Network::compute_forward_labels(const std::vector<double>& multipliers)
                     state.predecessors.for_each([&](JobId job_id_prev)
                     {
                         if (job_id_prev == n) {
-                            labels.add(c, n);
+                            labels.add(c + arc_cost(n, job_id, 0), n);
                             return;
                         }
-                        int64_t state_id_prev = find(
-                                job_id_prev,
-                                t - problem.setup_time(job_id_prev, job_id) - p,
-                                mask);
+                        Time t_prev = t - problem.setup_time(job_id_prev, job_id) - p;
+                        int64_t state_id_prev = find(job_id_prev, t_prev, mask);
                         if (state_id_prev == -1)
                             return;
                         double value = forward_labels_[state_id_prev].excluding(job_id);
                         if (value == INF)
                             return;
-                        labels.add(value + c, job_id_prev);
+                        labels.add(value + c + arc_cost(job_id_prev, job_id, t_prev), job_id_prev);
                     });
                 }
                 forward_labels_[state_id] = labels;
@@ -194,7 +194,7 @@ void Network::compute_backward_labels(const std::vector<double>& multipliers)
                     dense_labels_[bucket]:
                     backward_labels_[state_id];
                 if (state.sink)
-                    labels.add(sink_cost(state.mask, multipliers), n);
+                    labels.add(sink_cost(state.mask, multipliers) + arc_cost(job_id, n, t), n);
                 if (dense)
                     backward_labels_[state_id] = labels;
                 Mask mask = predecessor_mask(state.mask, job_id);
@@ -205,21 +205,20 @@ void Network::compute_backward_labels(const std::vector<double>& multipliers)
                     double value = labels.excluding(job_id_prev);
                     if (value == INF)
                         return;
+                    Time t_prev = t - problem.setup_time(job_id_prev, job_id) - p;
+                    value += c + arc_cost(job_id_prev, job_id, t_prev);
                     if (dense) {
                         int64_t bucket_prev = bucket
                             - (problem.setup_time(job_id_prev, job_id) + p) * n
                             - job_id + job_id_prev;
                         if (bucket_prev < 0)
                             return;
-                        dense_labels_[bucket_prev].add(value + c, job_id);
+                        dense_labels_[bucket_prev].add(value, job_id);
                     } else {
-                        int64_t state_id_prev = find(
-                                job_id_prev,
-                                t - problem.setup_time(job_id_prev, job_id) - p,
-                                mask);
+                        int64_t state_id_prev = find(job_id_prev, t_prev, mask);
                         if (state_id_prev == -1)
                             return;
-                        backward_labels_[state_id_prev].add(value + c, job_id);
+                        backward_labels_[state_id_prev].add(value, job_id);
                     }
                 });
             }
@@ -254,20 +253,22 @@ double Network::shortest_path_length(
                 state_id < bucket_starts_[bucket + 1];
                 ++state_id) {
             const State& state = states_[state_id];
+            JobId job_id = bucket % n;
+            Time t = bucket / n;
             if (direction == Direction::Forward) {
                 if (state.sink) {
                     length = (std::min)(
                             length,
                             forward_labels_[state_id].best
-                            + sink_cost(state.mask, multipliers));
+                            + sink_cost(state.mask, multipliers)
+                            + arc_cost(job_id, n, t));
                 }
             } else {
                 if (state.predecessors.get(n)) {
-                    JobId job_id = bucket % n;
-                    Time t = bucket / n;
                     length = (std::min)(
                             length,
                             problem.cost(job_id, t) - multipliers[job_id]
+                            + arc_cost(n, job_id, 0)
                             + backward_labels_[state_id].best);
                 }
             }
@@ -296,11 +297,15 @@ std::vector<JobId> Network::shortest_path(
             const State& state = states_[state_id];
             double length = INF;
             if (direction == Direction::Forward) {
-                if (state.sink)
-                    length = forward_labels_[state_id].best + sink_cost(state.mask, multipliers);
+                if (state.sink) {
+                    length = forward_labels_[state_id].best
+                        + sink_cost(state.mask, multipliers)
+                        + arc_cost(job_id, n, t);
+                }
             } else {
                 if (state.predecessors.get(n)) {
                     length = problem.cost(job_id, t) - multipliers[job_id]
+                        + arc_cost(n, job_id, 0)
                         + backward_labels_[state_id].best;
                 }
             }
@@ -480,6 +485,7 @@ void Network::reduce(
                 const Labels& backward = backward_labels_[state_id];
                 if (state.sink
                         && forward.best + sink_cost(state.mask, multipliers)
+                        + arc_cost(job_id, n, t)
                         + sum_of_multipliers > threshold) {
                     state.sink = false;
                 }
@@ -488,17 +494,18 @@ void Network::reduce(
                 predecessors.for_each([&](JobId job_id_prev)
                 {
                     if (job_id_prev == n) {
-                        if (c + backward.best + sum_of_multipliers > threshold)
+                        if (c + arc_cost(n, job_id, 0) + backward.best
+                                + sum_of_multipliers > threshold) {
                             state.predecessors.reset(n);
+                        }
                         return;
                     }
-                    int64_t state_id_prev = find(
-                            job_id_prev,
-                            t - problem.setup_time(job_id_prev, job_id) - p,
-                            mask);
+                    Time t_prev = t - problem.setup_time(job_id_prev, job_id) - p;
+                    int64_t state_id_prev = find(job_id_prev, t_prev, mask);
                     if (state_id_prev == -1
                             || forward_labels_[state_id_prev].excluding(job_id)
                             + c
+                            + arc_cost(job_id_prev, job_id, t_prev)
                             + backward.excluding(job_id_prev)
                             + sum_of_multipliers > threshold) {
                         state.predecessors.reset(job_id_prev);
@@ -513,6 +520,99 @@ void Network::reduce(
     invalidate_labels();
     cutoff_ = (std::min)(cutoff_, threshold);
     clean();
+}
+
+void Network::remove_interchange_dominated_arcs(const Problem& cost_problem)
+{
+    const Problem& problem = *problem_;
+    JobId n = problem.number_of_jobs;
+    if (!modifiers_.empty()) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "the network must not have modifiers.");
+    }
+    for (Time s: problem.setup_times) {
+        if (s != 0) {
+            throw std::invalid_argument(
+                    FUNC_SIGNATURE + ": "
+                    "the problem must not have setup times.");
+        }
+    }
+    bool removed = false;
+    for (Time t = 0; t <= problem.maximum_makespan; ++t) {
+        for (JobId job_id = 0; job_id < n; ++job_id) {
+            int64_t bucket = bucket_id(job_id, t);
+            Time p_j = problem.processing_times[job_id];
+            for (int64_t state_id = bucket_starts_[bucket];
+                    state_id < bucket_starts_[bucket + 1];
+                    ++state_id) {
+                State& state = states_[state_id];
+                Mask predecessors = state.predecessors;
+                predecessors.for_each([&](JobId job_id_prev)
+                {
+                    if (job_id_prev == n)
+                        return;
+                    // i = job_id_prev completed at t - p_j, then j = job_id
+                    // completed at t; or j completed at t - p_i, then i
+                    // completed at t.
+                    Time p_i = problem.processing_times[job_id_prev];
+                    double delta
+                        = cost_problem.cost(job_id_prev, t - p_j)
+                        + cost_problem.cost(job_id, t)
+                        - cost_problem.cost(job_id, t - p_i)
+                        - cost_problem.cost(job_id_prev, t);
+                    if (delta > 0 || (delta == 0 && job_id_prev > job_id)) {
+                        state.predecessors.reset(job_id_prev);
+                        removed = true;
+                    }
+                });
+                if (state.predecessors.empty())
+                    state.alive = false;
+            }
+        }
+    }
+    if (removed) {
+        restricted_ = true;
+        invalidate_labels();
+        clean();
+    }
+}
+
+bool Network::contains_path(
+        const std::vector<JobId>& jobs,
+        const std::vector<Time>& completion_times) const
+{
+    JobId n = problem_->number_of_jobs;
+    Mask mask;
+    int64_t state_id = -1;
+    for (size_t pos = 0; pos < jobs.size(); ++pos) {
+        JobId job_id = jobs[pos];
+        Mask mask_next;
+        if (!successor_mask(mask, job_id, mask_next))
+            return false;
+        state_id = find(job_id, completion_times[pos], mask_next);
+        if (state_id == -1)
+            return false;
+        const State& state = states_[state_id];
+        if (!state.alive)
+            return false;
+        if (!state.predecessors.get((pos == 0)? n: jobs[pos - 1]))
+            return false;
+        mask = mask_next;
+    }
+    return state_id == -1 || states_[state_id].sink;
+}
+
+Counter Network::number_of_arcs() const
+{
+    JobId n = problem_->number_of_jobs;
+    Counter number_of_arcs = 0;
+    for (const State& state: states_) {
+        number_of_arcs += state.predecessors.size();
+        if (state.predecessors.get(n))
+            number_of_arcs--;
+    }
+    return number_of_arcs;
 }
 
 void Network::restrict(
@@ -780,6 +880,11 @@ bool Network::generate(
         double maximum_memory,
         const optimizationtools::Timer* timer) const
 {
+    if (arc_costs_ != nullptr) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "the generation doesn't support arc costs.");
+    }
     const Problem& problem = *problem_;
     JobId n = problem.number_of_jobs;
     Time t_max = problem.maximum_makespan;
@@ -1373,6 +1478,95 @@ Solution parallelschedulingsolver::time_indexed::build_parallel_solution(
         }
     }
     return solution_builder.build();
+}
+
+std::vector<std::vector<MachineId>> parallelschedulingsolver::time_indexed::identical_machine_groups(
+        const Instance& instance)
+{
+    std::vector<std::vector<MachineId>> groups;
+    for (MachineId machine_id = 0; machine_id < instance.number_of_machines(); ++machine_id) {
+        bool found = false;
+        for (std::vector<MachineId>& group: groups) {
+            if (identical_machines(instance, group[0], machine_id)) {
+                group.push_back(machine_id);
+                found = true;
+                break;
+            }
+        }
+        if (!found)
+            groups.push_back({machine_id});
+    }
+    return groups;
+}
+
+Solution parallelschedulingsolver::time_indexed::list_schedule(
+        const Instance& instance,
+        const std::vector<JobId>& sequence)
+{
+    MachineId m = instance.number_of_machines();
+    std::vector<std::vector<JobId>> machine_sequences(m);
+    std::vector<Time> times(m, 0);
+    for (JobId job_id: sequence) {
+        MachineId best_machine_id = -1;
+        Time best_completion = 0;
+        for (MachineId machine_id = 0; machine_id < m; ++machine_id) {
+            JobId job_id_prev = (machine_sequences[machine_id].empty())?
+                -1: machine_sequences[machine_id].back();
+            Time completion = times[machine_id]
+                + instance.setup_time(machine_id, job_id_prev, job_id)
+                + instance.job(job_id).processing_times[machine_id];
+            if (best_machine_id == -1 || completion < best_completion) {
+                best_machine_id = machine_id;
+                best_completion = completion;
+            }
+        }
+        machine_sequences[best_machine_id].push_back(job_id);
+        times[best_machine_id] = best_completion;
+    }
+    return build_parallel_solution(instance, machine_sequences);
+}
+
+Solution parallelschedulingsolver::time_indexed::initial_solution(
+        const Instance& instance,
+        const Problem& problem)
+{
+    JobId n = problem.number_of_jobs;
+    MachineId m = instance.number_of_machines();
+    // Processing times of the problem: on the subproblem of a machine, the
+    // smallest one over the machines.
+    std::vector<Time> processing_times = problem.processing_times;
+    if (problem.machine_subproblem) {
+        for (JobId job_id = 0; job_id < n; ++job_id)
+            for (MachineId machine_id = 0; machine_id < m; ++machine_id)
+                processing_times[job_id] = (std::min)(
+                        processing_times[job_id],
+                        instance.job(job_id).processing_times[machine_id]);
+    }
+    std::vector<JobId> identity(n);
+    std::iota(identity.begin(), identity.end(), 0);
+    std::vector<JobId> wspt = identity;
+    std::stable_sort(wspt.begin(), wspt.end(), [&problem, &processing_times](JobId j1, JobId j2)
+            {
+                return processing_times[j1] * problem.weights[j2]
+                    < processing_times[j2] * problem.weights[j1];
+            });
+    std::vector<JobId> edd = identity;
+    std::stable_sort(edd.begin(), edd.end(), [&problem](JobId j1, JobId j2)
+            {
+                return problem.due_dates[j1] < problem.due_dates[j2];
+            });
+    std::vector<Solution> solutions;
+    for (const std::vector<JobId>& sequence: {identity, wspt, edd}) {
+        solutions.push_back((problem.machine_subproblem)?
+                list_schedule(instance, sequence):
+                build_solution(instance, problem, sequence));
+    }
+    // The first of the best ones.
+    size_t best = 0;
+    for (size_t pos = 1; pos < solutions.size(); ++pos)
+        if (solutions[pos].objective_value() < solutions[best].objective_value())
+            best = pos;
+    return solutions[best];
 }
 
 Solution parallelschedulingsolver::time_indexed::build_solution(

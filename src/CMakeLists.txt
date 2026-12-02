@@ -36,6 +36,7 @@ if(PARALLELSCHEDULINGSOLVER_BUILD_MAIN)
         ParallelSchedulingSolver_lagrangian_relaxation
         ParallelSchedulingSolver_column_generation
         ParallelSchedulingSolver_branch_and_bound_list_scheduling
+        ParallelSchedulingSolver_branch_and_price
         ParallelSchedulingSolver_relaxation_refinement
         ParallelSchedulingSolver_tree_search_iterative_refinement
         Boost::program_options

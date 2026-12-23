@@ -1532,10 +1532,11 @@ std::shared_ptr<const Problem> parallelschedulingsolver::time_indexed::build_pro
     }
     JobId m = problem.instance_job_ids.size();
     problem.number_of_jobs = m;
-    if (m > 127) {
+    if (m > MAXIMUM_NUMBER_OF_JOBS) {
         throw std::invalid_argument(
                 FUNC_SIGNATURE + ": "
-                "at most 127 jobs are supported; "
+                "at most " + std::to_string(MAXIMUM_NUMBER_OF_JOBS)
+                + " jobs are supported; "
                 "number of jobs: " + std::to_string(m) + ".");
     }
     for (JobId job_id = 0; job_id < m; ++job_id) {
@@ -1615,10 +1616,11 @@ std::shared_ptr<const Problem> parallelschedulingsolver::time_indexed::build_mac
     auto problem_pointer = std::make_shared<Problem>();
     Problem& problem = *problem_pointer;
     JobId n = instance.number_of_jobs();
-    if (n > 127) {
+    if (n > MAXIMUM_NUMBER_OF_JOBS) {
         throw std::invalid_argument(
                 FUNC_SIGNATURE + ": "
-                "at most 127 jobs are supported; "
+                "at most " + std::to_string(MAXIMUM_NUMBER_OF_JOBS)
+                + " jobs are supported; "
                 "number of jobs: " + std::to_string(n) + ".");
     }
     problem.tardiness = (instance.objective() == Objective::TotalTardiness);

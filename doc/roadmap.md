@@ -25,7 +25,7 @@ Status: **planned**, **in progress** or **done** (with the `--algorithm` option)
   * (LR2): no job processed twice in three successive nodes;
   * state-space modifiers on a set of jobs $\mathcal{M}$ (each job of $\mathcal{M}$ at most once), up to $\mathcal{M} = \mathcal{N}$ (exact).
 
-  Exact mode: pruning by upper bound and interval branching when the memory is not sufficient. Idle time and release dates (idle arcs, Tanaka and Fujikuma, 2012). The limit of 127 jobs only applies with modifiers.
+  Exact mode: pruning by upper bound and interval branching when the memory is not sufficient. Idle time and release dates (idle arcs, Tanaka and Fujikuma, 2012). The limit of 255 jobs only applies with modifiers.
 
   To keep the performance of the current implementation, the algorithm takes optional structures as input and outputs them: the reduced network (states eliminated by the upper bound stay eliminated across calls), the labels of both directions (used to generate the network of the next set $\mathcal{M}$ from the previous one), and the time windows of constraint propagation.
 * **Done**: Lagrangian relaxation (conjugate subgradient) and column generation (columngenerationsolver) as independent algorithms using this pricing algorithm, [`lagrangian-relaxation` and `column-generation`](algorithms/lagrangian_dual.md), with rejection costs, on single and parallel (identical or unrelated) machines; SSDP stage 1 calls them. On parallel machines, a network for each group of identical machines, of the subproblem of a machine where all the jobs are optional (rejection cost 0, the rejection costs of the instance are in the master problem or in the constant term of the relaxation), and a convexity row equal to the number of machines of the group. Planned: state-space modifiers on parallel machines (the sink cost of a job of M not processed on the machine is then its multiplier, a real-valued rejection cost), and diving heuristics.
@@ -45,7 +45,7 @@ Published methods as configurations:
 $1 \mid r_j \mid \sum w_j C_j$
 * **Planned**: P. Avella, M. Boccia and B. D'Auria (2005). Near-optimal solutions of large-scale single-machine scheduling problems. *INFORMS Journal on Computing*, 17(2), 183–191. [doi:10.1287/ijoc.1040.0069](https://doi.org/10.1287/ijoc.1040.0069)
   * Lagrangian heuristic on the time-indexed formulation: relaxing the job constraints gives a weighted stable set problem on an interval graph, solved by dynamic programming. It builds on the time-indexed model of `milp-time-indexed` (and can use its normal instants).
-  * The relaxation (LR1) of the [relaxation refinement framework](#relaxation-refinement-framework), without refinement; requires idle time and release dates in the network, and stage 1 without the limit of 127 jobs.
+  * The relaxation (LR1) of the [relaxation refinement framework](#relaxation-refinement-framework), without refinement; requires idle time and release dates in the network, and stage 1 without the limit of 255 jobs.
 
 $1 \mid\mid \sum w_j T_j$
 * **Suggested**: R. K. Congram, C. N. Potts and S. L. van de Velde (2002). An iterated dynasearch algorithm for the single-machine total weighted tardiness scheduling problem. *INFORMS Journal on Computing*, 14(1), 52–67. [doi:10.1287/ijoc.14.1.52.7712](https://doi.org/10.1287/ijoc.14.1.52.7712)

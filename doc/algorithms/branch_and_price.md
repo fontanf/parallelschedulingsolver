@@ -9,7 +9,7 @@ Exact algorithm for parallel machines: the master problem of the [column generat
 * $R_m \mid r_j, \mathit{rej} \mid \sum w_j C_j$: exact
 * $R_m \mid r_j, \mathit{rej} \mid \sum w_j T_j$: exact
 
-$\mathit{rej}$: rejection costs (a job may be rejected, its rejection cost being added to the objective). Without setup times (see [Setup times](#setup-times)). At most 127 jobs.
+$\mathit{rej}$: rejection costs (a job may be rejected, its rejection cost being added to the objective). Without setup times (see [Setup times](#setup-times)). At most 255 jobs.
 
 ## Model
 
@@ -267,7 +267,8 @@ With sequence-dependent setup times, a path processes its jobs with the setup ti
 * with rejection costs for the jobs of even id (instances with at most 6 jobs), with the default setting and without the arc removal and the cuts: the optimal value (brute force) and its proof;
 * random instances with release dates, 7 jobs on 1 to 3 identical machines (total (weighted) tardiness and total weighted flow time), with the same settings: the optimal value (brute force) and its proof, and the proof with the optimal value as cutoff; idle time occurs in some optimal schedules, and the cuts are separated on some instances;
 * the single machine instances with release dates of the tests (total (weighted) flow time and tardiness): the optimal value and its proof;
-* instances with setup times, with the makespan objective: `std::invalid_argument`.
+* 200 jobs of processing time 1 on 40 identical machines (total weighted flow time): the optimal value (jobs by decreasing weight) and its proof;
+* instances with setup times, with the makespan objective, with 256 jobs: `std::invalid_argument`.
 
 ## Source files
 

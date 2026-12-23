@@ -1,9 +1,11 @@
 #include "tests.hpp"
 #include "parallelschedulingsolver/algorithms/branch_and_price.hpp"
 #include "parallelschedulingsolver/algorithms/brute_force.hpp"
+#include "parallelschedulingsolver/algorithms/time_indexed_network.hpp"
 
 #include "parallelschedulingsolver/instance_builder.hpp"
 
+#include <algorithm>
 #include <random>
 
 using namespace parallelschedulingsolver;
@@ -195,6 +197,12 @@ TEST(BranchAndPrice, UnsupportedInstances)
     instance_builder.set_setup_time(0, 0, 1, 1);
     Instance setup_times = instance_builder.build();
     EXPECT_THROW(branch_and_price(setup_times, default_parameters()), std::invalid_argument);
+    // More jobs than the masks of the networks support.
+    Instance too_many_jobs = build_instance(
+            Objective::TotalFlowTime,
+            1,
+            std::vector<TestJob>(time_indexed::MAXIMUM_NUMBER_OF_JOBS + 1, {{1}}));
+    EXPECT_THROW(branch_and_price(too_many_jobs, default_parameters()), std::invalid_argument);
 }
 
 TEST(BranchAndPrice, Exact)
@@ -360,6 +368,31 @@ TEST(BranchAndPrice, FractionalLeaf)
     BranchAndPriceOutput output = branch_and_price(instance, default_parameters());
     EXPECT_EQ(output.solution.objective_value(), 6);
     EXPECT_EQ(output.bound(), 6);
+}
+
+TEST(BranchAndPrice, ManyJobs)
+{
+    // 200 jobs of processing time 1 on 40 identical machines, of weights 1,
+    // 2 and 3: the jobs of an optimal schedule are processed by decreasing
+    // weight, 40 at a time. The masks of the networks have more than two
+    // words: the source and the sink are the element 200.
+    JobId number_of_jobs = 200;
+    MachineId number_of_machines = 40;
+    std::vector<TestJob> jobs;
+    std::vector<Time> weights;
+    for (JobId job_id = 0; job_id < number_of_jobs; ++job_id) {
+        Time weight = 1 + job_id % 3;
+        jobs.push_back({std::vector<Time>(number_of_machines, 1), 0, -1, weight});
+        weights.push_back(weight);
+    }
+    std::sort(weights.rbegin(), weights.rend());
+    Time optimal_value = 0;
+    for (JobId pos = 0; pos < number_of_jobs; ++pos)
+        optimal_value += weights[pos] * (pos / number_of_machines + 1);
+    Instance instance = build_instance(Objective::TotalFlowTime, number_of_machines, jobs);
+    BranchAndPriceOutput output = branch_and_price(instance, default_parameters());
+    EXPECT_EQ(output.solution.objective_value(), optimal_value);
+    EXPECT_EQ(output.bound(), optimal_value);
 }
 
 TEST(BranchAndPrice, RejectionCosts)

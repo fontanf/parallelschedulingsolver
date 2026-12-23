@@ -11,7 +11,7 @@ The dynamic programming of the [successive sublimation dynamic programming](succ
 * $1 \mid r_j, \mathit{rej} \mid \sum w_j C_j$: lower bound (the modifiers don't support release dates)
 * $1 \mid r_j, \mathit{rej} \mid \sum w_j T_j$: lower bound (the modifiers don't support release dates)
 
-$\mathit{rej}$: rejection costs (a job may be rejected, its rejection cost being added to the objective). At most 127 jobs (after the removal of the zero cost jobs).
+$\mathit{rej}$: rejection costs (a job may be rejected, its rejection cost being added to the objective). At most 255 jobs (after the removal of the zero cost jobs).
 
 ## Principle
 

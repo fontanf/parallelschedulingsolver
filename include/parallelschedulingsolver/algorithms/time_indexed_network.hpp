@@ -68,13 +68,19 @@ inline int count_trailing_zeros(uint64_t word)
 #endif
 }
 
+/** Number of 64-bit words of a mask. */
+constexpr int MASK_NUMBER_OF_WORDS = 4;
+
+/** Maximum number of jobs of a problem: a mask has one more element. */
+constexpr JobId MAXIMUM_NUMBER_OF_JOBS = 64 * MASK_NUMBER_OF_WORDS - 1;
+
 /**
- * Set of jobs, with one more element (the source or the sink); at most 127
- * jobs.
+ * Set of jobs, with one more element (the source or the sink); at most
+ * MAXIMUM_NUMBER_OF_JOBS jobs.
  */
 struct Mask
 {
-    std::array<uint64_t, 2> words = {0, 0};
+    std::array<uint64_t, MASK_NUMBER_OF_WORDS> words = {};
 
     bool get(JobId job_id) const { return (words[job_id >> 6] >> (job_id & 63)) & 1; }
 
@@ -82,7 +88,13 @@ struct Mask
 
     void reset(JobId job_id) { words[job_id >> 6] &= ~((uint64_t)1 << (job_id & 63)); }
 
-    bool empty() const { return words[0] == 0 && words[1] == 0; }
+    bool empty() const
+    {
+        for (uint64_t word: words)
+            if (word != 0)
+                return false;
+        return true;
+    }
 
     /** Number of elements. */
     JobId size() const
@@ -100,12 +112,30 @@ struct Mask
 
     bool operator>(const Mask& mask) const { return words > mask.words; }
 
-    Mask operator&(const Mask& mask) const { return {{words[0] & mask.words[0], words[1] & mask.words[1]}}; }
+    Mask operator&(const Mask& mask) const
+    {
+        Mask result;
+        for (int word_id = 0; word_id < MASK_NUMBER_OF_WORDS; ++word_id)
+            result.words[word_id] = words[word_id] & mask.words[word_id];
+        return result;
+    }
 
-    Mask operator|(const Mask& mask) const { return {{words[0] | mask.words[0], words[1] | mask.words[1]}}; }
+    Mask operator|(const Mask& mask) const
+    {
+        Mask result;
+        for (int word_id = 0; word_id < MASK_NUMBER_OF_WORDS; ++word_id)
+            result.words[word_id] = words[word_id] | mask.words[word_id];
+        return result;
+    }
 
     /** Elements of this mask that are not in 'mask'. */
-    Mask minus(const Mask& mask) const { return {{words[0] & ~mask.words[0], words[1] & ~mask.words[1]}}; }
+    Mask minus(const Mask& mask) const
+    {
+        Mask result;
+        for (int word_id = 0; word_id < MASK_NUMBER_OF_WORDS; ++word_id)
+            result.words[word_id] = words[word_id] & ~mask.words[word_id];
+        return result;
+    }
 
     /** True if all the elements of 'mask' are in this mask. */
     bool contains(const Mask& mask) const { return mask.minus(*this).empty(); }
@@ -114,7 +144,7 @@ struct Mask
     template <typename F>
     void for_each(F f) const
     {
-        for (int word_id = 0; word_id < 2; ++word_id) {
+        for (int word_id = 0; word_id < MASK_NUMBER_OF_WORDS; ++word_id) {
             uint64_t word = words[word_id];
             while (word != 0) {
                 int bit = count_trailing_zeros(word);
@@ -227,7 +257,7 @@ struct Problem
  * salesman problem of the setup times.
  *
  * Throw std::invalid_argument if the instance is not supported, or if the
- * problem has more than 127 jobs.
+ * problem has more than MAXIMUM_NUMBER_OF_JOBS jobs.
  */
 std::shared_ptr<const Problem> build_problem(
         const Instance& instance,
@@ -250,7 +280,7 @@ std::shared_ptr<const Problem> build_problem(
  * then; Kramer et al., 2020).
  *
  * Throw std::invalid_argument if the instance is not supported, or if it has
- * more than 127 jobs.
+ * more than MAXIMUM_NUMBER_OF_JOBS jobs.
  */
 std::shared_ptr<const Problem> build_machine_problem(
         const Instance& instance,

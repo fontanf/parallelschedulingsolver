@@ -130,6 +130,13 @@ private:
      */
     void read_vallada2011(std::ifstream& file);
 
+    /**
+     * Read an instance from a file in the format of the P | r_j | sum w_j C_j
+     * instances of Kramer et al. (2020); the objective is the total weighted
+     * flow time.
+     */
+    void read_kramer2020(std::ifstream& file);
+
     /*
      * Private attributes
      */

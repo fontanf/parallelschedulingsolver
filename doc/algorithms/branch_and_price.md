@@ -239,20 +239,20 @@ The networks of the machines with release dates are described in [the time-index
 
 **Leaves.** The intervals $[C_j - p_j, C_j]$ start at $r_j$ or later, and a column still processes one job at a time, so the schedule of the [interval coloring](#leaves) respects the release dates.
 
-**Results.** Instances `identical_release_dates_twft_kramer2020` (generated as those of Kramer et al., 2020, see [the benchmarks](../benchmarks.md)) reported by Kramer et al.: $k = 1$, $p_{\max} = 100$, one instance for each $\alpha$, with the value of the local search as cutoff, 600 s, 3 runs in parallel. The local search value is optimal on all of them. Root gap: mean of $(UB - LB) / UB$ at the root.
+**Results.** Instances `identical_release_dates_twft_kramer2020` of Kramer et al. (2020) (see [the benchmarks](../benchmarks.md)) of their Table 3: $p_{\max} = 100$, $n \in \{20, 50\}$, the instance $k = 1$ for each $\alpha$, with the value of the local search as cutoff (optimal on the 45 instances solved), 600 s, 3 runs in parallel on a shared machine. Root gap: mean of $(UB - LB) / UB$ at the root, with the values of $\sum w_j C_j$ (the flow time plus $\sum w_j r_j$), as the gap $\mathit{gap}_{lp}$ of Kramer et al.; in parentheses, theirs.
 
 | $n$ | $m$ | Solved | Root gap | Time, mean (max) | Nodes (total) |
 |---|---|---|---|---|---|
-| 20 | 2 | 6 / 6 | 0.057% | 0.4 s (0.8 s) | 8 |
-| 20 | 3 | 6 / 6 | 0.024% | 0.2 s (0.2 s) | 8 |
-| 20 | 5 | 6 / 6 | 0.000% | 0.1 s (0.2 s) | 6 |
-| 20 | 10 | 6 / 6 | 0.000% | 0.0 s (0.1 s) | 6 |
-| 50 | 2 | 6 / 6 | 0.031% | 19.7 s (36.6 s) | 16 |
-| 50 | 3 | 6 / 6 | 0.057% | 105.2 s (555.2 s) | 600 |
-| 50 | 5 | 6 / 6 | 0.034% | 14.4 s (57.6 s) | 110 |
-| 50 | 10 | 6 / 6 | 0.004% | 2.9 s (6.0 s) | 26 |
+| 20 | 2 | 6 / 6 (6) | 0.053% (0.055%) | 0.8 s (2.1 s) | 12 |
+| 20 | 3 | 6 / 6 (6) | 0.020% (0.023%) | 0.4 s (0.8 s) | 12 |
+| 20 | 5 | 6 / 6 (6) | 0.051% (0.054%) | 0.3 s (0.7 s) | 18 |
+| 20 | 10 | 6 / 6 (6) | 0.000% (0.000%) | 0.1 s (0.1 s) | 6 |
+| 50 | 2 | 5 / 6 (4) | 0.049% (0.059%) | 120.5 s (600.0 s) | 74 |
+| 50 | 3 | 5 / 6 (6) | 0.050% (0.054%) | 140.1 s (600.0 s) | 292 |
+| 50 | 5 | 5 / 6 (6) | 0.026% (0.026%) | 185.5 s (600.0 s) | 1044 |
+| 50 | 10 | 6 / 6 (6) | 0.003% (0.003%) | 3.2 s (4.4 s) | 20 |
 
-On their own instances (not public), the branch-and-price of Kramer et al. solves all those with 20 jobs and 22 of the 24 with 50 jobs in 1800 s.
+The root gaps are those of Kramer et al. up to the cuts, which close part of the gap with 2 and 3 machines: their tables are probably on the instances $k = 1$. Kramer et al. solve 46 of the 48 instances in 1800 s; with 1800 s, the three instances unsolved in 600 s (`N50_M2_R4_1`, `N50_M3_R2_1` and `N50_M5_R0_1`) remain unsolved, with final bounds of 26000, 19065 and 41463 (flow time) for the cutoffs 26147, 19094 and 41465.
 
 ## Setup times
 

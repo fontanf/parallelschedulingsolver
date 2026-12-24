@@ -39,6 +39,14 @@
             "directories": [
                 "pessoa2010"
             ]
+        },
+        {
+            "name": "kramer2020",
+            "url": "https://github.com/fontanf/parallelschedulingsolver/releases/download/data-kramer2020-v1/kramer2020.tar.xz",
+            "sha256": "b18e70eb6aafa530e7b8595528353b9129d4e66ee21facc3c8cf3a7f6003aaeb",
+            "directories": [
+                "kramer2020"
+            ]
         }
     ]
 }

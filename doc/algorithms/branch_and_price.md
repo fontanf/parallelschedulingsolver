@@ -243,16 +243,16 @@ The networks of the machines with release dates are described in [the time-index
 
 | $n$ | $m$ | Solved | Root gap | Time, mean (max) | Nodes (total) |
 |---|---|---|---|---|---|
-| 20 | 2 | 6 / 6 (6) | 0.053% (0.055%) | 0.8 s (2.1 s) | 12 |
-| 20 | 3 | 6 / 6 (6) | 0.020% (0.023%) | 0.4 s (0.8 s) | 12 |
-| 20 | 5 | 6 / 6 (6) | 0.051% (0.054%) | 0.3 s (0.7 s) | 18 |
+| 20 | 2 | 6 / 6 (6) | 0.053% (0.055%) | 0.5 s (0.9 s) | 8 |
+| 20 | 3 | 6 / 6 (6) | 0.020% (0.023%) | 0.3 s (0.6 s) | 12 |
+| 20 | 5 | 6 / 6 (6) | 0.051% (0.054%) | 0.2 s (0.5 s) | 18 |
 | 20 | 10 | 6 / 6 (6) | 0.000% (0.000%) | 0.1 s (0.1 s) | 6 |
-| 50 | 2 | 5 / 6 (4) | 0.049% (0.059%) | 120.5 s (600.0 s) | 74 |
-| 50 | 3 | 5 / 6 (6) | 0.050% (0.054%) | 140.1 s (600.0 s) | 292 |
-| 50 | 5 | 5 / 6 (6) | 0.026% (0.026%) | 185.5 s (600.0 s) | 1044 |
-| 50 | 10 | 6 / 6 (6) | 0.003% (0.003%) | 3.2 s (4.4 s) | 20 |
+| 50 | 2 | 4 / 6 (4) | 0.049% (0.059%) | 211.3 s (600.0 s) | 192 |
+| 50 | 3 | 5 / 6 (6) | 0.050% (0.054%) | 123.0 s (600.0 s) | 283 |
+| 50 | 5 | 6 / 6 (6) | 0.026% (0.026%) | 92.6 s (371.1 s) | 908 |
+| 50 | 10 | 6 / 6 (6) | 0.003% (0.003%) | 2.6 s (3.9 s) | 20 |
 
-The root gaps are those of Kramer et al. up to the cuts, which close part of the gap with 2 and 3 machines: their tables are probably on the instances $k = 1$. Kramer et al. solve 46 of the 48 instances in 1800 s; with 1800 s, the three instances unsolved in 600 s (`N50_M2_R4_1`, `N50_M3_R2_1` and `N50_M5_R0_1`) remain unsolved, with final bounds of 26000, 19065 and 41463 (flow time) for the cutoffs 26147, 19094 and 41465.
+The root gaps are those of Kramer et al. up to the cuts, which close part of the gap with 2 and 3 machines: their tables are probably on the instances $k = 1$. Kramer et al. solve 46 of the 48 instances in 1800 s. The unsolved instances are `N50_M2_R0_1`, `N50_M2_R4_1` and `N50_M3_R2_1`, with final bounds of 77368, 25983 and 19051 (flow time) for the cutoffs 77395, 26147 and 19094. The instances solved depend on the path of the tree search: with the previous version of columngenerationsolver (same root bounds), `N50_M2_R0_1` was solved in 35 s (5 nodes) and `N50_M5_R0_1` was not solved in 600 s.
 
 ## Setup times
 

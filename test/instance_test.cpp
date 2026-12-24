@@ -322,3 +322,26 @@ TEST(Instance, ReadVallada2011)
     EXPECT_EQ(instance.setup_time(1, 0, 1), 10);
     EXPECT_EQ(instance.setup_time(1, 1, 0), 99);
 }
+
+TEST(Instance, ReadKramer2020)
+{
+    // Windows line endings, and a second instance after the first one (as
+    // in 10 files of the benchmark), which is ignored.
+    Instance instance = read_instance(
+            "2\t3\t0.2\r\n"
+            "80\t482\t2\r\n"
+            "74\t31\t6\r\n"
+            "2\t3\t0.2\r\n"
+            "5\t4\t6\r\n"
+            "6\t5\t1\r\n",
+            "kramer2020");
+    EXPECT_EQ(instance.objective(), Objective::TotalFlowTime);
+    ASSERT_EQ(instance.number_of_machines(), 3);
+    ASSERT_EQ(instance.number_of_jobs(), 2);
+    EXPECT_EQ(instance.job(0).processing_times[2], 80);
+    EXPECT_EQ(instance.job(0).release_date, 482);
+    EXPECT_EQ(instance.job(0).weight, 2);
+    EXPECT_EQ(instance.job(1).processing_times[0], 74);
+    EXPECT_EQ(instance.job(1).release_date, 31);
+    EXPECT_EQ(instance.job(1).weight, 6);
+}

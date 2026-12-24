@@ -192,6 +192,8 @@ void InstanceBuilder::read(
         read_cicirello2003(file);
     } else if (format == "vallada2011") {
         read_vallada2011(file);
+    } else if (format == "kramer2020") {
+        read_kramer2020(file);
     } else {
         throw std::invalid_argument(
                 FUNC_SIGNATURE + ": "
@@ -454,6 +456,49 @@ void InstanceBuilder::read_cicirello2003(std::ifstream& file)
         if (!(std::istringstream(line) >> job_id_1 >> job_id_2 >> setup_time))
             continue;
         set_setup_time(0, job_id_1, job_id_2, setup_time);
+    }
+}
+
+void InstanceBuilder::read_kramer2020(std::ifstream& file)
+{
+    // Instances of P | r_j | sum w_j C_j of Kramer et al. (2020):
+    //
+    //     n  m  alpha
+    //     processing_time release_date weight   (n lines)
+    //
+    // The objective of the repository is the total weighted flow time
+    // sum w_j (C_j - r_j), which differs from sum w_j C_j by the constant
+    // sum w_j r_j. The lines after the n jobs are ignored: 10 files of the
+    // benchmark contain a second instance after the first one.
+    JobId number_of_jobs = -1;
+    MachineId number_of_machines = -1;
+    double alpha = -1;
+    if (!(file >> number_of_jobs >> number_of_machines >> alpha)
+            || number_of_jobs < 0
+            || number_of_machines <= 0) {
+        throw std::invalid_argument(
+                FUNC_SIGNATURE + ": "
+                "wrong number of jobs or machines.");
+    }
+    set_objective(Objective::TotalFlowTime);
+    set_number_of_machines(number_of_machines);
+    for (JobId job_pos = 0; job_pos < number_of_jobs; ++job_pos) {
+        Time processing_time = -1;
+        Time release_date = -1;
+        Time weight = -1;
+        if (!(file >> processing_time >> release_date >> weight)) {
+            throw std::invalid_argument(
+                    FUNC_SIGNATURE + ": "
+                    "wrong job " + std::to_string(job_pos + 1) + ".");
+        }
+        JobId job_id = add_job();
+        for (MachineId machine_id = 0;
+                machine_id < number_of_machines;
+                ++machine_id) {
+            set_job_processing_time(job_id, machine_id, processing_time);
+        }
+        set_job_release_date(job_id, release_date);
+        set_job_weight(job_id, weight);
     }
 }
 

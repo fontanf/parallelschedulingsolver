@@ -4,7 +4,7 @@ The benchmark instances of the repository, with their origin, the problems they 
 
 | Benchmark | Problem | Instances | Jobs | Machines | Reference values | CSV file |
 | --- | --- | --- | --- | --- | --- | --- |
-| `identical_release_dates_twft_kramer2020` | $P \mid r_j \mid \sum w_j C_j$ | 1,440 | 20 to 200 | 2 to 10 | local search (720 with up to 100 jobs) | `data/data_identical_release_dates_twft.csv` |
+| `identical_release_dates_twft_kramer2020` | $P \mid r_j \mid \sum w_j C_j$ | 2,160 | 20 to 200 | 2 to 10 | local search (all) | `data/data_identical_release_dates_twft.csv` |
 | `identical_tt_tanaka2008` | $P \mid\mid \sum T_j$ | 2,250 | 20, 25 | 2 to 10 | optimal (all) | `data/data_identical_tt.csv` |
 | `identical_twt_pessoa2010` | $P \mid\mid \sum w_j T_j$ | 150 | 40, 50, 100 | 2, 4 | optimal (135), best known (15) | `data/data_identical_twt.csv` |
 | `single_twt_setup_times_cicirello2003` | $1 \mid s_{ij} \mid \sum w_j T_j$ | 120 | 60 | 1 | optimal (all) | `data/data_single_twt_setup_times.csv` |
@@ -32,12 +32,13 @@ The test instances, generated for the unit tests, are described in [tests.md](te
 
 ## Kramer et al. (2020): $P \mid r_j \mid \sum w_j C_j$
 
-* Not archived: generated in `data/kramer2020/` by `python3 scripts/generate_kramer2020.py` (seed 0); format `json`, `data/data_identical_release_dates_twft.csv`.
-* Origin: the instances of Kramer et al. (2020) are not public. These ones follow their generation scheme, a generalization of the one of Nessah et al. (2008), but are not the same instances: they are not published as an archive, to be replaced by the original ones if they become available.
+* Archive `kramer2020`, format `kramer2020`, `data/data_identical_release_dates_twft.csv`.
+* Origin: the instances of Kramer et al. (2020), https://github.com/ahkramer/PrwC (`Instances_PrwC_KDFI2020.rar`, directory `Instances_2020_ok`, with its `Readme.txt`), copied unchanged.
 * Designed for: total weighted completion time on identical parallel machines with release dates. The objective of the repository is the total weighted flow time $\sum w_j (C_j - r_j)$, which differs from $\sum w_j C_j$ by the constant $\sum w_j r_j$.
-* Size: $n \in \{20, 50, 100, 125, 150, 200\}$ jobs, $m \in \{2, 3, 5, 10\}$ machines, $\alpha \in \{0.2, 0.6, 1.0, 1.5, 2.0, 3.0\}$, $p_{\max} \in \{100, 1000\}$, 5 instances for each combination, 1,440 in total. Path: `kramer2020/pmax=<p_max>/n=<n>/m=<m>/n<n>-m<m>-a<alpha>-p<p_max>-<k>.json`, $k \in \{1, \dots, 5\}$. Kramer et al. report their results on the instances $k = 1$.
-* Generation: the processing times are uniform in $[1, p_{\max}]$, the weights in $[1, 10]$, and the release dates in $[0, \alpha\, n\, \bar{p} / m]$ (rounded down), with $\bar{p} = (1 + p_{\max}) / 2$ the mean processing time. The papers give $\bar{p} = 50.5$, for $p_{\max} = 100$; its value for $p_{\max} = 1000$ is an assumption of the script.
-* Reference values: the value of the [local search](algorithms/local_search.md) (seed 0) with the time limit of the iterated local search of Kramer et al., $n / 5$ s, for the 720 instances with at most 100 jobs; none for the larger ones yet. They give the cutoffs of the dual algorithms (`--cutoff`).
+* Size: $n \in \{20, 50, 100, 125, 150, 200\}$ jobs, $m \in \{2, 3, 5, 10\}$ machines, $\alpha \in \{0.2, 0.6, 1.0, 1.5, 2.0, 3.0\}$, $p_{\max} \in \{10, 100, 1000\}$, 5 instances for each combination, 2,160 in total. Path: `kramer2020/p_max_<p_max>/<n>/N<n>_M<m>_R<z>_<k>.dat` (`N<n>` instead of `<n>` for $p_{\max} = 100$), with $z \in \{0, 2, 4, 6, 8, 9\}$ for the six values of $\alpha$ and $k \in \{1, \dots, 5\}$. The paper only uses the 1,440 instances with $p_{\max} \in \{100, 1000\}$; its Tables 1 and 2 (column generation) give averages over the 30 instances (6 values of $\alpha$, 5 instances each) of each $(n, m)$, and its other tables (branch-and-price and MILP models) over 6 instances of each $(n, m)$, one for each value of $\alpha$ (the paper doesn't say which ones).
+* Generation (a generalization of the scheme of Nessah et al., 2008): the processing times are uniform in $[1, p_{\max}]$, the weights in $[1, 10]$, and the release dates in $[0, \alpha\, n\, 50.5 / m]$, 50.5 being the mean processing time for $p_{\max} = 100$. Observed in the files: the release dates are in $[1, \alpha\, n\, \bar{p} / m]$ (up to a rounding), with $\bar{p} = 5.5$ for $p_{\max} = 10$, and $\bar{p} = 50.5$ for both $p_{\max} = 100$ and $p_{\max} = 1000$, as in the paper: the release dates of the instances with $p_{\max} = 1000$ are small compared to the processing times.
+* Format: a line `n m alpha`, then a line `p_j r_j w_j` for each job (Windows line endings). The 10 files `p_max_10/20/N20_M2_R0_<k>.dat` and `p_max_10/20/N20_M2_R2_<k>.dat` contain a second instance with the same header after the first one; the reader ignores the lines after the $n$ jobs.
+* Reference values: the value of the [local search](algorithms/local_search.md) (seed 0) with the time limit of the iterated local search of Kramer et al., $n / 5$ s, which gives their initial upper bound. They give the cutoffs of the dual algorithms (`--cutoff`).
 * Time limit of the CSV file: 1800 s, as Kramer et al.
 
 ## Tanaka and Araki (2008): $P \mid\mid \sum T_j$

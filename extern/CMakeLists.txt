@@ -69,7 +69,7 @@ endif()
 FetchContent_Declare(
     columngenerationsolver
     GIT_REPOSITORY https://github.com/fontanf/columngenerationsolver.git
-    GIT_TAG 1ba48c423370c0ee48c216455481604341b7e1d5
+    GIT_TAG 77d235962dd632b33322ac5bdcf69cd2abace953
     #SOURCE_DIR "${PROJECT_SOURCE_DIR}/../columngenerationsolver/"
     EXCLUDE_FROM_ALL)
 FetchContent_MakeAvailable(columngenerationsolver)

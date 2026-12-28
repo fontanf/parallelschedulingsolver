@@ -34,6 +34,30 @@ struct LocalSearchData
     // prefix_objective[machine_id][pos]: objective of the first pos jobs of
     // machine machine_id in the current solution.
     std::vector<std::vector<Time>> prefix_objective;
+
+    // Without setup times and release dates, a block of consecutive jobs of
+    // the current solution is processed without idle time, so its cost when
+    // it is shifted by delta is a function of delta only (Section 4.2.3 of
+    // Kramer and Subramanian, 2019). shifted_cost(...) evaluates it in
+    // O(log n) time instead of scheduling the jobs.
+    bool shifted_costs = false;
+
+    // Total flow time: prefix_weight[machine_id][pos]: total weight of the
+    // first pos jobs; the cost of the jobs from position pos shifted by delta
+    // is their cost plus delta times their weight.
+    std::vector<std::vector<Time>> prefix_weight;
+
+    // Total tardiness: for each machine and each position pos, the slacks
+    // d_j - C_j of the jobs at positions pos, pos + 1, ... in increasing
+    // order, with the cumulated weights and weighted slacks in this order.
+    // The cost of these jobs shifted by delta is
+    // sum_{slack_j < delta} w_j (delta - slack_j). The list of position pos
+    // starts at index pos * n - pos * (pos - 1) / 2.
+    std::vector<std::vector<Time>> sorted_slacks;
+    std::vector<std::vector<Time>> sorted_slacks_cumulated_weights;
+    std::vector<std::vector<Time>> sorted_slacks_cumulated_weighted_slacks;
+    // Weights in the order of the slacks, used by update_shifted_costs.
+    std::vector<Time> sorted_slacks_weights;
 };
 
 // Return the objective contribution of one job given its completion time.
@@ -101,6 +125,102 @@ inline bool advance_block(
     return true;
 }
 
+// Cost of the jobs at positions pos, pos + 1, ... of a machine of the current
+// solution, all completed delta later than in the current solution; requires
+// data.shifted_costs.
+inline Time shifted_cost(
+        const Instance& instance,
+        const LocalSearchData& data,
+        MachineId machine_id,
+        JobId pos,
+        Time delta)
+{
+    const std::vector<Time>& prefix_objective = data.prefix_objective[machine_id];
+    JobId n = prefix_objective.size() - 1;
+    if (pos >= n)
+        return 0;
+    if (instance.objective() == Objective::TotalFlowTime) {
+        const std::vector<Time>& prefix_weight = data.prefix_weight[machine_id];
+        return prefix_objective[n] - prefix_objective[pos]
+            + delta * (prefix_weight[n] - prefix_weight[pos]);
+    }
+    const std::vector<Time>& slacks = data.sorted_slacks[machine_id];
+    JobId first = pos * n - pos * (pos - 1) / 2;
+    JobId last = first + n - pos;
+    // Number of jobs with a slack smaller than delta, i.e. tardy.
+    JobId k = std::lower_bound(
+            slacks.begin() + first,
+            slacks.begin() + last,
+            delta) - slacks.begin();
+    if (k == first)
+        return 0;
+    return delta * data.sorted_slacks_cumulated_weights[machine_id][k - 1]
+        - data.sorted_slacks_cumulated_weighted_slacks[machine_id][k - 1];
+}
+
+// Compute the structures of shifted_cost of a machine, in O(n^2) time.
+void update_shifted_costs(
+        const Instance& instance,
+        LocalSearchData& data,
+        MachineId machine_id)
+{
+    const std::vector<JobId>& jobs = data.solution.machines_jobs[machine_id];
+    const std::vector<Time>& completion_times = data.completion_times[machine_id];
+    JobId n = jobs.size();
+    if (instance.objective() == Objective::TotalFlowTime) {
+        std::vector<Time>& prefix_weight = data.prefix_weight[machine_id];
+        prefix_weight.resize(n + 1);
+        prefix_weight[0] = 0;
+        for (JobId pos = 0; pos < n; ++pos)
+            prefix_weight[pos + 1] = prefix_weight[pos] + instance.job(jobs[pos]).weight;
+        return;
+    }
+    std::vector<Time>& slacks = data.sorted_slacks[machine_id];
+    std::vector<Time>& cumulated_weights = data.sorted_slacks_cumulated_weights[machine_id];
+    std::vector<Time>& cumulated_weighted_slacks = data.sorted_slacks_cumulated_weighted_slacks[machine_id];
+    JobId size = n * (n + 1) / 2;
+    slacks.resize(size);
+    cumulated_weights.resize(size);
+    cumulated_weighted_slacks.resize(size);
+    // The jobs without due date have a weight of 0.
+    std::vector<Time>& weights = data.sorted_slacks_weights;
+    if ((JobId)weights.size() < size)
+        weights.resize(size);
+    for (JobId pos = n - 1; pos >= 0; --pos) {
+        JobId first = pos * n - pos * (pos - 1) / 2;
+        JobId first_next = first + n - pos;
+        const Job& job = instance.job(jobs[pos]);
+        Time slack = (job.due_date < 0)? 0: job.due_date - completion_times[pos + 1];
+        Time weight = (job.due_date < 0)? 0: job.weight;
+        // Insert the slack of the job at position pos in the sorted list of
+        // position pos + 1.
+        JobId k = first;
+        JobId k_next = first_next;
+        bool inserted = false;
+        for (; k < first_next; ++k) {
+            if (!inserted
+                    && (k_next == first_next + n - pos - 1
+                        || slack <= slacks[k_next])) {
+                slacks[k] = slack;
+                weights[k] = weight;
+                inserted = true;
+            } else {
+                slacks[k] = slacks[k_next];
+                weights[k] = weights[k_next];
+                ++k_next;
+            }
+        }
+        Time cumulated_weight = 0;
+        Time cumulated_weighted_slack = 0;
+        for (k = first; k < first_next; ++k) {
+            cumulated_weight += weights[k];
+            cumulated_weighted_slack += weights[k] * slacks[k];
+            cumulated_weights[k] = cumulated_weight;
+            cumulated_weighted_slacks[k] = cumulated_weighted_slack;
+        }
+    }
+}
+
 // Objective of a machine whose jobs at positions pos, pos + 1, ... are the
 // ones of the current solution, the previous jobs completing at time 'time'
 // with objective 'objective', the last of them being 'last_job_id'.
@@ -114,6 +234,9 @@ inline bool advance_block(
 //   the one in the current solution.
 //
 // Return 'bound' as soon as the objective is known to be at least 'bound'.
+//
+// With data.shifted_costs, the objective of the end of the schedule is given
+// by shifted_cost instead.
 inline Time evaluate_suffix(
         const Instance& instance,
         const LocalSearchData& data,
@@ -130,6 +253,12 @@ inline Time evaluate_suffix(
     JobId n = jobs.size();
     if (objective >= bound)
         return bound;
+    if (data.shifted_costs) {
+        objective += shifted_cost(
+                instance, data, machine_id, pos,
+                time - completion_times[pos]);
+        return (objective < bound)? objective: bound;
+    }
     for (; pos < n; ++pos) {
         if (!instance.has_setup_times()
                 || last_job_id == last_job(jobs, pos)) {
@@ -146,6 +275,35 @@ inline Time evaluate_suffix(
             return bound;
     }
     return objective;
+}
+
+// Schedule the jobs at positions [first, last) of a machine of the current
+// solution after time 'time', as advance_block.
+inline bool advance_segment(
+        const Instance& instance,
+        const LocalSearchData& data,
+        MachineId machine_id,
+        JobId first,
+        JobId last,
+        Time& time,
+        Time& objective,
+        JobId& last_job_id,
+        Time bound)
+{
+    const std::vector<JobId>& jobs = data.solution.machines_jobs[machine_id];
+    if (data.shifted_costs && first < last) {
+        const std::vector<Time>& completion_times = data.completion_times[machine_id];
+        Time delta = time - completion_times[first];
+        objective += shifted_cost(instance, data, machine_id, first, delta)
+            - shifted_cost(instance, data, machine_id, last, delta);
+        time = completion_times[last] + delta;
+        last_job_id = jobs[last - 1];
+        return objective < bound;
+    }
+    return advance_block(
+            instance, machine_id,
+            jobs.begin() + first, jobs.begin() + last,
+            time, objective, last_job_id, bound);
 }
 
 // Recompute completion_times and prefix_objective of a machine from position
@@ -172,6 +330,8 @@ void update_machine(
         completion_times[p + 1] = time;
         prefix_objective[p + 1] = objective;
     }
+    if (data.shifted_costs)
+        update_shifted_costs(instance, data, machine_id);
 }
 
 void update_objective(
@@ -345,9 +505,9 @@ bool explore_insert_intra_neighborhood(
                             time, objective, last_job_id, bound)) {
                     continue;
                 }
-                if (!advance_block(
-                            instance, machine_id,
-                            jobs.begin() + pos_new, jobs.begin() + pos_old,
+                if (!advance_segment(
+                            instance, data, machine_id,
+                            pos_new, pos_old,
                             time, objective, last_job_id, bound)) {
                     continue;
                 }
@@ -479,9 +639,9 @@ bool explore_swap_intra_neighborhood(
                                 time, objective, last_job_id, bound)) {
                         continue;
                     }
-                    if (!advance_block(
-                                instance, machine_id,
-                                jobs.begin() + pos_1 + s1, jobs.begin() + pos_2,
+                    if (!advance_segment(
+                                instance, data, machine_id,
+                                pos_1 + s1, pos_2,
                                 time, objective, last_job_id, bound)) {
                         continue;
                     }
@@ -1137,6 +1297,16 @@ const LocalSearchOutput parallelschedulingsolver::local_search(
     LocalSearchData data;
     data.completion_times.resize(instance.number_of_machines());
     data.prefix_objective.resize(instance.number_of_machines());
+    data.shifted_costs = !instance.has_setup_times();
+    for (JobId job_id = 0; job_id < instance.number_of_jobs(); ++job_id)
+        if (instance.job(job_id).release_date != 0)
+            data.shifted_costs = false;
+    if (data.shifted_costs) {
+        data.prefix_weight.resize(instance.number_of_machines());
+        data.sorted_slacks.resize(instance.number_of_machines());
+        data.sorted_slacks_cumulated_weights.resize(instance.number_of_machines());
+        data.sorted_slacks_cumulated_weighted_slacks.resize(instance.number_of_machines());
+    }
 
     run_algorithm(
             instance, generator, initial_solution, parameters,

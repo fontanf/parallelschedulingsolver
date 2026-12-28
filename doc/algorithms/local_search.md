@@ -86,7 +86,32 @@ With setup times, the setup of a job depends on the job before it, so the first 
 
 For the forward insertions within a machine, the jobs skipped by the block are scheduled incrementally, as in Algorithm 3 of the paper.
 
-A move is thus evaluated in $O(n)$ time in the worst case, as in the "straightforward" evaluation of Section 4.2.2 of the paper, which the paper also uses with setup times. The amortized $O(1)$ evaluations of Sections 4.2.3 and 4.2.4 (extending Ergun and Orlin, 2006, and, with setup times, Liao et al., 2012), with piecewise linear cost functions, are not implemented: according to the paper, they speed up the algorithm by a factor up to 4 on instances with 100 to 200 jobs on few machines, and slow it down on instances with few jobs per machine.
+A move is thus evaluated in $O(n)$ time in the worst case, as in the "straightforward" evaluation of Section 4.2.2 of the paper, which the paper also uses with setup times.
+
+### Without setup times and release dates
+
+Without setup times and release dates, the jobs of a machine are processed without idle time, so a sequence of consecutive jobs of the current solution moved later by $\delta$ (or earlier, $\delta < 0$) costs a function of $\delta$ only, the function $g$ of Section 4.2.3 of the paper (extending Ergun and Orlin, 2006). For each machine and each position $q$, the algorithm stores this function for the jobs at positions $q, q+1, \ldots$:
+* total weighted flow time: their cost plus $\delta$ times their total weight;
+* total weighted tardiness: $\sum_{j: s_j < \delta} w_j (\delta - s_j)$, with $s_j = d_j - C_j$ the slack of job $j$ in the current solution. The slacks of positions $q, q+1, \ldots$ are stored in increasing order with the cumulated weights and weighted slacks, so the function is evaluated by a binary search, in $O(\log n)$ time. The lists of all the positions of a machine are built in $O(n^2)$ time (the list of position $q$ is the one of position $q+1$ plus one slack) after each move on this machine.
+
+The end of a machine after the modified part is then evaluated in $O(\log n)$ time instead of $O(n)$, and the sequence of consecutive jobs between the two blocks of the backward insertions and of the swaps within a machine as the difference of two functions. A move is evaluated in $O(l + \log n)$ time, $l$ being the size of its blocks. As in the paper (which uses its $O(l)$ variant), the blocks are scheduled job by job, and the precomputation in a given order that makes the evaluations amortized $O(1)$ isn't implemented. The amortized $O(1)$ evaluations with setup times of Section 4.2.4 (extending Liao et al., 2012) aren't implemented either.
+
+The moves evaluated are the same, so the solutions found are the same. Paired comparison, one restart with seed 0, CPU time (the machine was loaded by other computations), on the instances of Pessoa et al. (2010) ($P \mid\mid \sum w_j T_j$, instances 1, 16, 31, 46 and 61 of each class) and on generated instances with 100 jobs:
+
+| Instances | Time before (s) | Time after (s) | Speedup |
+| --- | --- | --- | --- |
+| wt40, 2 machines | 0.10 to 0.55 | 0.08 to 0.49 | 1.1 to 1.5 |
+| wt40, 4 machines | 0.13 to 0.31 | 0.12 to 0.31 | 1.0 to 1.1 |
+| wt50, 2 machines | 0.23 to 1.05 | 0.15 to 1.01 | 1.0 to 1.7 |
+| wt50, 4 machines | 0.31 to 1.41 | 0.29 to 1.36 | 1.0 to 1.2 |
+| wt100, 2 machines | 4.97 to 38.55 | 2.08 to 17.21 | 1.8 to 3.1 |
+| wt100, 4 machines | 4.04 to 51.31 | 2.45 to 27.93 | 1.3 to 2.0 |
+| $P \mid\mid \sum w_j C_j$, 2 machines | 18.96 | 3.16 | 6.0 |
+| $P \mid\mid \sum w_j C_j$, 4 machines | 22.45 | 6.22 | 3.6 |
+| $R \mid\mid \sum w_j T_j$, 2 machines | 7.45 | 4.06 | 1.8 |
+| $1 \mid\mid \sum w_j T_j$ | 6.25 | 5.21 | 1.2 |
+
+The paper reports speedups of 1.0 to 1.5 on the instances wt40 and wt50 with 2 and 4 machines, 2.0 to 2.5 on wt100, and up to 4 with 200 jobs; with 10 machines, the evaluation of the paper is slower on wt40 and wt50.
 
 ## Details not given in the paper
 
